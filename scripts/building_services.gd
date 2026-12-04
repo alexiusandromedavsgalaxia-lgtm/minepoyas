@@ -22,6 +22,8 @@ func stock_shop(shop_id: String, item_id: String, quantity: int, price: float) -
 func buy(shop_id: String, item_id: String, quantity: int, wallet: Dictionary, inventory: Dictionary) -> bool:
     if quantity <= 0 or not shop_stock.has(shop_id) or not shop_stock[shop_id].has(item_id):
         return false
+    if buildings.has(shop_id) and float(buildings[shop_id].electricity) > 0.0 and not bool(ElectricityGrid.powered.get("building:" + shop_id, false)):
+        return false
     var item: Dictionary = shop_stock[shop_id][item_id]
     var total := float(item.price) * quantity
     if int(item.quantity) < quantity or float(wallet.get("money", 0.0)) < total:
