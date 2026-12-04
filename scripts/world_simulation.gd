@@ -16,13 +16,17 @@ var inventory: Dictionary = {
     "wood": 12, "stone": 24, "sand": 8, "water": 10,
     "gypsum": 0, "metal": 0, "food": 5,
     "silicon": 0, "copper": 0, "planks": 0, "glass": 0,
-    "metal_parts": 0, "circuit": 0, "battery": 0, "smartphone": 0
+    "metal_parts": 0, "circuit": 0, "battery": 0, "smartphone": 0,
+    "limestone": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "oil": 0,
+    "steel": 0, "copper_wire": 0, "plastic": 0, "cement": 0, "solar_panel": 0, "motor": 0, "bus": 0
 }
 var market_prices: Dictionary = {
     "wood": 3.0, "stone": 2.0, "sand": 1.0,
     "water": 0.5, "gypsum": 2.5, "metal": 8.0, "food": 4.0,
     "silicon": 7.0, "copper": 6.0, "planks": 5.0, "glass": 4.0,
-    "metal_parts": 12.0, "circuit": 35.0, "battery": 18.0, "smartphone": 180.0
+    "metal_parts": 12.0, "circuit": 35.0, "battery": 18.0, "smartphone": 180.0, "limestone": 2.0, "coal": 3.0, "iron_ore": 6.0,
+    "copper_ore": 5.0, "oil": 7.0, "steel": 14.0, "copper_wire": 9.0,
+    "plastic": 4.0, "cement": 8.0, "solar_panel": 65.0, "motor": 42.0, "bus": 900.0
 }
 var day_accumulator := 0.0
 
