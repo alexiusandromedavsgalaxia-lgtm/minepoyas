@@ -8,6 +8,8 @@ signal creative_add_requested(resource_id: String, amount: int)
 signal resource_selected(resource_id: String)
 signal creative_money_changed(amount: float)
 signal production_requested(recipe_id: String)
+signal company_create_requested(company_name: String)
+signal hire_worker_requested
 signal os_create_requested(project_name: String)
 signal os_component_requested(component_id: String)
 signal os_compile_requested
@@ -41,6 +43,7 @@ var os_panel: PanelContainer
 var recipe_selector: OptionButton
 var os_name_input: LineEdit
 var os_component_selector: OptionButton
+var company_name_input: LineEdit
 const RESOURCE_IDS := ["wood", "stone", "sand", "water", "gypsum", "metal", "food", "silicon", "copper", "planks", "glass", "metal_parts", "circuit", "battery", "smartphone"]
 
 func _ready() -> void:
@@ -170,6 +173,14 @@ func _make_interface() -> void:
     var produce_button := _button("FABRICAR", Vector2.ZERO, Vector2(220, 48))
     produce_button.pressed.connect(_submit_production)
     factory_column.add_child(produce_button)
+    company_name_input = _line_input("Nombre de la empresa")
+    factory_column.add_child(company_name_input)
+    var create_company_button := _button("FUNDAR EMPRESA · $500", Vector2.ZERO, Vector2(240, 44))
+    create_company_button.pressed.connect(func(): company_create_requested.emit(company_name_input.text))
+    factory_column.add_child(create_company_button)
+    var hire_button := _button("CONTRATAR ADULTO", Vector2.ZERO, Vector2(240, 44))
+    hire_button.pressed.connect(func(): hire_worker_requested.emit())
+    factory_column.add_child(hire_button)
 
     var os_open := _button("DISEÑAR SISTEMA OPERATIVO", Vector2(18, 406), Vector2(210, 50))
     os_open.pressed.connect(func():
