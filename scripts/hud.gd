@@ -7,6 +7,11 @@ signal collect_requested
 signal creative_add_requested(resource_id: String, amount: int)
 signal resource_selected(resource_id: String)
 signal creative_money_changed(amount: float)
+signal production_requested(recipe_id: String)
+signal os_create_requested(project_name: String)
+signal os_component_requested(component_id: String)
+signal os_compile_requested
+signal os_update_requested
 signal save_requested
 signal load_requested
 signal family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String)
@@ -31,7 +36,12 @@ var material_selector: OptionButton
 var material_amount: SpinBox
 var creative_money: SpinBox
 var selected_resource_id := "stone"
-const RESOURCE_IDS := ["wood", "stone", "sand", "water", "gypsum", "metal", "food"]
+var factory_panel: PanelContainer
+var os_panel: PanelContainer
+var recipe_selector: OptionButton
+var os_name_input: LineEdit
+var os_component_selector: OptionButton
+const RESOURCE_IDS := ["wood", "stone", "sand", "water", "gypsum", "metal", "food", "silicon", "copper", "planks", "glass", "metal_parts", "circuit", "battery", "smartphone"]
 
 func _ready() -> void:
     _make_interface()
@@ -69,7 +79,12 @@ func _make_interface() -> void:
     mode_row.add_child(creative)
 
     var family_open := _button("CREAR FAMILIA", Vector2(18, 226), Vector2(166, 50))
-    family_open.pressed.connect(func(): family_panel.visible = not family_panel.visible)
+    family_open.pressed.connect(func():
+        family_panel.visible = not family_panel.visible
+        market_panel.visible = false
+        factory_panel.visible = false
+        os_panel.visible = false
+    )
     root.add_child(family_open)
 
     family_panel = PanelContainer.new()
@@ -97,7 +112,12 @@ func _make_interface() -> void:
     family_form.add_child(create_family_button)
 
     var market_open := _button("MERCADO", Vector2(18, 286), Vector2(166, 50))
-    market_open.pressed.connect(func(): market_panel.visible = not market_panel.visible)
+    market_open.pressed.connect(func():
+        market_panel.visible = not market_panel.visible
+        family_panel.visible = false
+        factory_panel.visible = false
+        os_panel.visible = false
+    )
     root.add_child(market_open)
 
     market_panel = PanelContainer.new()
@@ -117,6 +137,77 @@ func _make_interface() -> void:
     var sell_stone := _button("VENDER 5 · $10", Vector2.ZERO, Vector2(220, 48))
     sell_stone.pressed.connect(func(): market_sell_requested.emit(selected_resource_id, 5))
     market_column.add_child(sell_stone)
+
+
+    var factory_open := _button("FÁBRICA", Vector2(18, 346), Vector2(166, 50))
+    factory_open.pressed.connect(func():
+        factory_panel.visible = not factory_panel.visible
+        os_panel.visible = false
+    )
+    root.add_child(factory_open)
+
+    factory_panel = PanelContainer.new()
+    factory_panel.position = Vector2(196, 340)
+    factory_panel.custom_minimum_size = Vector2(270, 230)
+    factory_panel.visible = false
+    root.add_child(factory_panel)
+    var factory_column := VBoxContainer.new()
+    factory_panel.add_child(factory_column)
+    var factory_title := Label.new()
+    factory_title.text = "PRODUCCIÓN INDUSTRIAL"
+    factory_title.add_theme_font_size_override("font_size", 17)
+    factory_column.add_child(factory_title)
+    recipe_selector = OptionButton.new()
+    recipe_selector.add_item("Tablones", 0)
+    recipe_selector.add_item("Vidrio", 1)
+    recipe_selector.add_item("Piezas metálicas", 2)
+    recipe_selector.add_item("Circuito electrónico", 3)
+    recipe_selector.add_item("Batería", 4)
+    recipe_selector.add_item("Teléfono inteligente", 5)
+    factory_column.add_child(recipe_selector)
+    var produce_button := _button("FABRICAR", Vector2.ZERO, Vector2(220, 48))
+    produce_button.pressed.connect(_submit_production)
+    factory_column.add_child(produce_button)
+
+    var os_open := _button("DISEÑAR SISTEMA OPERATIVO", Vector2(18, 406), Vector2(210, 50))
+    os_open.pressed.connect(func():
+        os_panel.visible = not os_panel.visible
+        factory_panel.visible = false
+    )
+    root.add_child(os_open)
+
+    os_panel = PanelContainer.new()
+    os_panel.position = Vector2(238, 400)
+    os_panel.custom_minimum_size = Vector2(290, 280)
+    os_panel.visible = false
+    root.add_child(os_panel)
+    var os_column := VBoxContainer.new()
+    os_panel.add_child(os_column)
+    var os_title := Label.new()
+    os_title.text = "LABORATORIO DE SOFTWARE"
+    os_title.add_theme_font_size_override("font_size", 16)
+    os_column.add_child(os_title)
+    os_name_input = _line_input("Nombre del sistema operativo")
+    os_column.add_child(os_name_input)
+    var create_os := _button("NUEVO PROYECTO", Vector2.ZERO, Vector2(240, 44))
+    create_os.pressed.connect(func(): os_create_requested.emit(os_name_input.text))
+    os_column.add_child(create_os)
+    os_component_selector = OptionButton.new()
+    os_component_selector.add_item("Pantalla de inicio", 0)
+    os_component_selector.add_item("Ajustes", 1)
+    os_component_selector.add_item("Tienda de aplicaciones", 2)
+    os_component_selector.add_item("Notificaciones", 3)
+    os_component_selector.add_item("Gestor de archivos", 4)
+    os_column.add_child(os_component_selector)
+    var add_component := _button("AÑADIR COMPONENTE", Vector2.ZERO, Vector2(240, 44))
+    add_component.pressed.connect(_submit_os_component)
+    os_column.add_child(add_component)
+    var compile_os := _button("COMPILAR OS", Vector2.ZERO, Vector2(240, 44))
+    compile_os.pressed.connect(func(): os_compile_requested.emit())
+    os_column.add_child(compile_os)
+    var update_os := _button("ACTUALIZAR VERSIÓN", Vector2.ZERO, Vector2(240, 44))
+    update_os.pressed.connect(func(): os_update_requested.emit())
+    os_column.add_child(update_os)
 
     creative_tools = HBoxContainer.new()
     creative_tools.position = Vector2(18, 166)
@@ -204,6 +295,19 @@ func _make_interface() -> void:
     joystick_knob.position = Vector2(74, -142)
     joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
     root.add_child(joystick_knob)
+
+
+func _submit_production() -> void:
+    var recipe_ids := ["planks", "glass", "metal_parts", "circuit", "battery", "smartphone"]
+    var index := recipe_selector.selected
+    if index >= 0 and index < recipe_ids.size():
+        production_requested.emit(recipe_ids[index])
+
+func _submit_os_component() -> void:
+    var component_ids := ["home_screen", "settings", "app_store", "notifications", "file_manager"]
+    var index := os_component_selector.selected
+    if index >= 0 and index < component_ids.size():
+        os_component_requested.emit(component_ids[index])
 
 func _on_material_selected(index: int) -> void:
     if index >= 0 and index < RESOURCE_IDS.size():
