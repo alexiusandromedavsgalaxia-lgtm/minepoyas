@@ -219,9 +219,9 @@ func _on_company_create_requested(company_name: String) -> void:
     if company_name.strip_edges().is_empty():
         hud.show_message("Ponle un nombre a la empresa.")
         return
-    active_company_id = factory_system.create_company(company_name.strip_edges(), 500.0)
+    active_company_id = factory_system.create_company(company_name.strip_edges(), 100.0)
     if active_company_id < 0:
-        hud.show_message("Necesitas $500 para fundar una empresa.")
+        hud.show_message("Necesitas $100 para fundar una empresa.")
     else:
         hud.show_message("Empresa creada. Ya puedes contratar personal.")
         _refresh_hud()
