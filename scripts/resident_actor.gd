@@ -29,6 +29,10 @@ func setup(data: Dictionary) -> void:
     if name_tag:
         name_tag.text = resident_name
 
+func set_wander_center(value: Vector3) -> void:
+    wander_center = value
+    _choose_destination()
+
 func set_activity(value: String) -> void:
     resident_activity = value
     if name_tag:
