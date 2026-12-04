@@ -18,13 +18,13 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         if event.pressed and event.position.x > get_viewport().size.x * 0.42:
             look_touch = event.index
-            last_touch = event.position
+            last_touch = (event as InputEventScreenDrag).position
         elif not event.pressed and event.index == look_touch:
             look_touch = -1
     elif event is InputEventScreenDrag and event.index == look_touch:
-        var delta := event.position - last_touch
-        rotate_y(-delta.x * look_sensitivity)
-        camera_pivot.rotate_x(-delta.y * look_sensitivity)
+        var drag_delta: Vector2 = (event as InputEventScreenDrag).position - last_touch
+        rotate_y(-drag_delta.x * look_sensitivity)
+        camera_pivot.rotate_x(-drag_delta.y * look_sensitivity)
         camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, -0.85, 0.55)
         last_touch = event.position
 
