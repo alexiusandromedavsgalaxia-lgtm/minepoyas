@@ -1,0 +1,94 @@
+extends Node
+class_name FactorySystem
+
+signal production_completed(product_name: String, quantity: int)
+
+var world_simulation: Node
+var companies: Array[Dictionary] = []
+var next_company_id := 1
+var recipes := {
+    "planks": {
+        "name": "Tablones",
+        "inputs": {"wood": 2},
+        "outputs": {"planks": 4},
+        "duration": 8.0
+    },
+    "glass": {
+        "name": "Vidrio",
+        "inputs": {"sand": 3},
+        "outputs": {"glass": 2},
+        "duration": 12.0
+    },
+    "metal_parts": {
+        "name": "Piezas metálicas",
+        "inputs": {"metal": 2},
+        "outputs": {"metal_parts": 3},
+        "duration": 15.0
+    },
+    "circuit": {
+        "name": "Circuito electrónico",
+        "inputs": {"silicon": 2, "copper": 1, "metal_parts": 1},
+        "outputs": {"circuit": 1},
+        "duration": 25.0
+    },
+    "battery": {
+        "name": "Batería",
+        "inputs": {"metal": 1, "copper": 1},
+        "outputs": {"battery": 1},
+        "duration": 20.0
+    },
+    "smartphone": {
+        "name": "Teléfono inteligente",
+        "inputs": {"glass": 1, "circuit": 1, "battery": 1, "metal_parts": 1},
+        "outputs": {"smartphone": 1},
+        "duration": 45.0
+    }
+}
+
+func configure(simulation: Node) -> void:
+    world_simulation = simulation
+
+func produce(recipe_id: String) -> bool:
+    if world_simulation == null or not recipes.has(recipe_id):
+        return false
+    var recipe: Dictionary = recipes[recipe_id]
+    var inputs: Dictionary = recipe["inputs"]
+    for resource_id in inputs:
+        if int(world_simulation.inventory.get(resource_id, 0)) < int(inputs[resource_id]):
+            world_simulation.notification_sent.emit("Faltan materiales para fabricar: " + str(recipe["name"]))
+            return false
+    for resource_id in inputs:
+        world_simulation.consume_resource(resource_id, int(inputs[resource_id]))
+    var outputs: Dictionary = recipe["outputs"]
+    for product_id in outputs:
+        world_simulation.add_resource(product_id, int(outputs[product_id]))
+    production_completed.emit(str(recipe["name"]), 1)
+    world_simulation.notification_sent.emit("Fabricación completada: " + str(recipe["name"]))
+    return true
+
+func create_company(company_name: String, starting_capital: float = 500.0) -> int:
+    if world_simulation == null or starting_capital <= 0.0 or world_simulation.player_money < starting_capital:
+        return -1
+    world_simulation.player_money -= starting_capital
+    var company_id := next_company_id
+    next_company_id += 1
+    companies.append({
+        "id": company_id,
+        "name": company_name,
+        "capital": starting_capital,
+        "employees": [],
+        "active": true
+    })
+    world_simulation.world_changed.emit()
+    return company_id
+
+func sell_product(resource_id: String, quantity: int) -> bool:
+    if world_simulation == null:
+        return false
+    return world_simulation.transact(resource_id, quantity, false)
+
+func get_recipe_ids() -> Array[String]:
+    var result: Array[String] = []
+    for key in recipes:
+        result.append(str(key))
+    return result
