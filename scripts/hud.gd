@@ -44,7 +44,7 @@ var recipe_selector: OptionButton
 var os_name_input: LineEdit
 var os_component_selector: OptionButton
 var company_name_input: LineEdit
-const RESOURCE_IDS := ["wood", "stone", "sand", "water", "gypsum", "metal", "food", "silicon", "copper", "planks", "glass", "metal_parts", "circuit", "battery", "smartphone"]
+const RESOURCE_IDS := ["wood", "stone", "sand", "water", "gypsum", "metal", "food", "silicon", "copper", "planks", "glass", "metal_parts", "circuit", "battery", "smartphone", "limestone", "coal", "iron_ore", "copper_ore", "oil", "steel", "copper_wire", "plastic", "cement", "solar_panel", "motor", "bus"]
 
 func _ready() -> void:
     _make_interface()
@@ -169,6 +169,13 @@ func _make_interface() -> void:
     recipe_selector.add_item("Circuito electrónico", 3)
     recipe_selector.add_item("Batería", 4)
     recipe_selector.add_item("Teléfono inteligente", 5)
+    recipe_selector.add_item("Cemento", 6)
+    recipe_selector.add_item("Acero", 7)
+    recipe_selector.add_item("Cable de cobre", 8)
+    recipe_selector.add_item("Plástico", 9)
+    recipe_selector.add_item("Panel solar", 10)
+    recipe_selector.add_item("Motor", 11)
+    recipe_selector.add_item("Autobús", 12)
     factory_column.add_child(recipe_selector)
     var produce_button := _button("FABRICAR", Vector2.ZERO, Vector2(220, 48))
     produce_button.pressed.connect(_submit_production)
@@ -314,7 +321,7 @@ func _make_interface() -> void:
 
 
 func _submit_production() -> void:
-    var recipe_ids := ["planks", "glass", "metal_parts", "circuit", "battery", "smartphone"]
+    var recipe_ids := ["planks", "glass", "metal_parts", "circuit", "battery", "smartphone", "cement", "steel", "copper_wire", "plastic", "solar_panel", "motor", "bus"]
     var index := recipe_selector.selected
     if index >= 0 and index < recipe_ids.size():
         production_requested.emit(recipe_ids[index])
