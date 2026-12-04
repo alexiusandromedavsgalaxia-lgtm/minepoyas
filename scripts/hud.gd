@@ -213,9 +213,6 @@ func _make_interface() -> void:
     update_os.pressed.connect(func(): os_update_requested.emit())
     os_column.add_child(update_os)
 
-    material_selector.position = Vector2(18, 166)
-    root.add_child(material_selector)
-
     creative_tools = HBoxContainer.new()
     creative_tools.position = Vector2(168, 166)
     root.add_child(creative_tools)
@@ -225,6 +222,8 @@ func _make_interface() -> void:
         material_selector.add_item(resource_id.capitalize())
     material_selector.select(1)
     material_selector.item_selected.connect(_on_material_selected)
+    material_selector.position = Vector2(18, 166)
+    root.add_child(material_selector)
     material_amount = SpinBox.new()
     material_amount.min_value = 1
     material_amount.max_value = 9999
