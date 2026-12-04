@@ -4,7 +4,9 @@ signal mode_changed(is_creative: bool)
 signal build_requested
 signal inventory_requested
 signal collect_requested
-signal creative_add_requested
+signal creative_add_requested(resource_id: String, amount: int)
+signal resource_selected(resource_id: String)
+signal creative_money_changed(amount: float)
 signal save_requested
 signal load_requested
 signal family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String)
@@ -25,6 +27,11 @@ var adult_one_input: LineEdit
 var adult_two_input: LineEdit
 var child_input: LineEdit
 var market_panel: PanelContainer
+var material_selector: OptionButton
+var material_amount: SpinBox
+var creative_money: SpinBox
+var selected_resource_id := "stone"
+const RESOURCE_IDS := ["wood", "stone", "sand", "water", "gypsum", "metal", "food"]
 
 func _ready() -> void:
     _make_interface()
@@ -105,18 +112,40 @@ func _make_interface() -> void:
     market_title.add_theme_font_size_override("font_size", 16)
     market_column.add_child(market_title)
     var buy_stone := _button("COMPRAR 5 · $10", Vector2.ZERO, Vector2(220, 48))
-    buy_stone.pressed.connect(func(): market_buy_requested.emit("stone", 5))
+    buy_stone.pressed.connect(func(): market_buy_requested.emit(selected_resource_id, 5))
     market_column.add_child(buy_stone)
     var sell_stone := _button("VENDER 5 · $10", Vector2.ZERO, Vector2(220, 48))
-    sell_stone.pressed.connect(func(): market_sell_requested.emit("stone", 5))
+    sell_stone.pressed.connect(func(): market_sell_requested.emit(selected_resource_id, 5))
     market_column.add_child(sell_stone)
 
     creative_tools = HBoxContainer.new()
     creative_tools.position = Vector2(18, 166)
     root.add_child(creative_tools)
-    var add_material := _button("+25 MATERIAL", Vector2.ZERO, Vector2(166, 50))
-    add_material.pressed.connect(func(): creative_add_requested.emit())
+    material_selector = OptionButton.new()
+    material_selector.custom_minimum_size = Vector2(142, 48)
+    for resource_id in RESOURCE_IDS:
+        material_selector.add_item(resource_id.capitalize())
+    material_selector.select(1)
+    material_selector.item_selected.connect(_on_material_selected)
+    creative_tools.add_child(material_selector)
+    material_amount = SpinBox.new()
+    material_amount.min_value = 1
+    material_amount.max_value = 9999
+    material_amount.value = 25
+    material_amount.custom_minimum_size = Vector2(94, 48)
+    creative_tools.add_child(material_amount)
+    var add_material := _button("AÑADIR", Vector2.ZERO, Vector2(110, 50))
+    add_material.pressed.connect(func(): creative_add_requested.emit(selected_resource_id, int(material_amount.value)))
     creative_tools.add_child(add_material)
+    creative_money = SpinBox.new()
+    creative_money.min_value = 0
+    creative_money.max_value = 1000000
+    creative_money.step = 50
+    creative_money.value = 250
+    creative_money.prefix = "$ "
+    creative_money.custom_minimum_size = Vector2(130, 48)
+    creative_money.value_changed.connect(func(value: float): creative_money_changed.emit(value))
+    creative_tools.add_child(creative_money)
 
     var build := _button("CONSTRUIR", Vector2.ZERO, Vector2(166, 64))
     build.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -176,6 +205,11 @@ func _make_interface() -> void:
     joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
     root.add_child(joystick_knob)
 
+func _on_material_selected(index: int) -> void:
+    if index >= 0 and index < RESOURCE_IDS.size():
+        selected_resource_id = RESOURCE_IDS[index]
+        resource_selected.emit(selected_resource_id)
+
 func _line_input(hint: String) -> LineEdit:
     var field := LineEdit.new()
     field.placeholder_text = hint
@@ -214,6 +248,8 @@ func set_creative_tools_visible(visible: bool) -> void:
 func update_status(is_creative: bool, money: float, items: Dictionary) -> void:
     if status_label:
         status_label.text = "%s   ·   $%s" % ["CREATIVO" if is_creative else "SUPERVIVENCIA", str(int(money))]
+    if creative_money and is_creative and not creative_money.has_focus():
+        creative_money.set_value_no_signal(money)
 
 func show_message(value: String) -> void:
     if message_label:
