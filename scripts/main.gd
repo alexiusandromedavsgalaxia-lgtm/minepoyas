@@ -432,8 +432,12 @@ func _on_hire_worker_requested() -> void:
     hud.show_message("No hay adultos disponibles para contratar.")
 
 func _on_production_requested(recipe_id: String) -> void:
-    if player.global_position.distance_to(Vector3(4, 0.5, -4)) > 16.0:
+    var factory_node: Node3D = world_root.get_node("TownFactory")
+    if player.global_position.distance_to(factory_node.global_position) > 16.0:
         hud.show_message("Acércate a la fábrica del pueblo para producir.")
+        return
+    if not bool(ElectricityGrid.powered.get("building:town_factory", false)):
+        hud.show_message("La fábrica no tiene suministro eléctrico.")
         return
     if factory_system.recipes.has(recipe_id):
         factory_system.produce(recipe_id)
