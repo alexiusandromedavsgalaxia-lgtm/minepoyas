@@ -36,13 +36,17 @@ func set_mode(new_mode: int) -> void:
         player_money = 25.0
         inventory = {"wood": 0, "stone": 0, "sand": 0, "water": 0, "gypsum": 0, "metal": 0, "food": 0,
             "silicon": 0, "copper": 0, "planks": 0, "glass": 0,
-            "metal_parts": 0, "circuit": 0, "battery": 0, "smartphone": 0}
+            "metal_parts": 0, "circuit": 0, "battery": 0, "smartphone": 0,
+            "limestone": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "oil": 0,
+            "steel": 0, "copper_wire": 0, "plastic": 0, "cement": 0, "solar_panel": 0, "motor": 0, "bus": 0}
         notification_sent.emit("Empiezas desde cero. Reúne recursos para progresar.")
     else:
         player_money = 250.0
         inventory = {"wood": 12, "stone": 24, "sand": 8, "water": 10, "gypsum": 0, "metal": 0, "food": 5,
             "silicon": 0, "copper": 0, "planks": 0, "glass": 0,
-            "metal_parts": 0, "circuit": 0, "battery": 0, "smartphone": 0}
+            "metal_parts": 0, "circuit": 0, "battery": 0, "smartphone": 0,
+            "limestone": 0, "coal": 0, "iron_ore": 0, "copper_ore": 0, "oil": 0,
+            "steel": 0, "copper_wire": 0, "plastic": 0, "cement": 0, "solar_panel": 0, "motor": 0, "bus": 0}
         notification_sent.emit("Modo creativo: materiales disponibles.")
     world_changed.emit()
 
