@@ -14,11 +14,15 @@ var simulation_speed := 120.0
 var player_money := 250.0
 var inventory: Dictionary = {
     "wood": 12, "stone": 24, "sand": 8, "water": 10,
-    "gypsum": 0, "metal": 0, "food": 5
+    "gypsum": 0, "metal": 0, "food": 5,
+    "silicon": 0, "copper": 0, "planks": 0, "glass": 0,
+    "metal_parts": 0, "circuit": 0, "battery": 0, "smartphone": 0
 }
 var market_prices: Dictionary = {
     "wood": 3.0, "stone": 2.0, "sand": 1.0,
-    "water": 0.5, "gypsum": 2.5, "metal": 8.0, "food": 4.0
+    "water": 0.5, "gypsum": 2.5, "metal": 8.0, "food": 4.0,
+    "silicon": 7.0, "copper": 6.0, "planks": 5.0, "glass": 4.0,
+    "metal_parts": 12.0, "circuit": 35.0, "battery": 18.0, "smartphone": 180.0
 }
 var day_accumulator := 0.0
 
@@ -26,11 +30,15 @@ func set_mode(new_mode: int) -> void:
     mode = GameMode.CREATIVE if new_mode == GameMode.CREATIVE else GameMode.SURVIVAL
     if mode == GameMode.SURVIVAL:
         player_money = 25.0
-        inventory = {"wood": 0, "stone": 0, "sand": 0, "water": 0, "gypsum": 0, "metal": 0, "food": 0}
+        inventory = {"wood": 0, "stone": 0, "sand": 0, "water": 0, "gypsum": 0, "metal": 0, "food": 0,
+            "silicon": 0, "copper": 0, "planks": 0, "glass": 0,
+            "metal_parts": 0, "circuit": 0, "battery": 0, "smartphone": 0}
         notification_sent.emit("Empiezas desde cero. Reúne recursos para progresar.")
     else:
         player_money = 250.0
-        inventory = {"wood": 12, "stone": 24, "sand": 8, "water": 10, "gypsum": 0, "metal": 0, "food": 5}
+        inventory = {"wood": 12, "stone": 24, "sand": 8, "water": 10, "gypsum": 0, "metal": 0, "food": 5,
+            "silicon": 0, "copper": 0, "planks": 0, "glass": 0,
+            "metal_parts": 0, "circuit": 0, "battery": 0, "smartphone": 0}
         notification_sent.emit("Modo creativo: materiales disponibles.")
     world_changed.emit()
 
