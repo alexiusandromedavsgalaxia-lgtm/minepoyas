@@ -33,6 +33,7 @@ func set_activity(value: String) -> void:
     resident_activity = value
     if name_tag:
         name_tag.text = "%s · %s" % [resident_name, _activity_label()]
+    _apply_color()
 
 func _activity_label() -> String:
     match resident_activity:
