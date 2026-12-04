@@ -10,13 +10,13 @@ const TECHNOLOGY_SYSTEM_SCRIPT := preload("res://scripts/technology_system.gd")
 const RESIDENT_SCENE := preload("res://scenes/resident_actor.tscn")
 
 var player: CharacterBody3D
-var hud: CanvasLayer
+var hud
 var world_root: Node3D
-var simulation: Node
-var population: Node
-var save_system: Node
-var factory_system: Node
-var technology_system: Node
+var simulation
+var population
+var save_system
+var factory_system
+var technology_system
 var active_os_project_id := -1
 var active_company_id := -1
 var resource_nodes: Array[Dictionary] = []
