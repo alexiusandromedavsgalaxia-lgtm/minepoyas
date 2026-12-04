@@ -4,13 +4,17 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const HUD_SCENE := preload("res://scenes/hud.tscn")
 const WORLD_SIMULATION_SCRIPT := preload("res://scripts/world_simulation.gd")
 const POPULATION_SYSTEM_SCRIPT := preload("res://scripts/population_system.gd")
+const SAVE_SYSTEM_SCRIPT := preload("res://scripts/save_system.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
 var world_root: Node3D
 var simulation: Node
 var population: Node
+var save_system: Node
+var resource_nodes: Array[Dictionary] = []
 var creative_mode := true
+var selected_material := "stone"
 
 func _ready() -> void:
     simulation = WORLD_SIMULATION_SCRIPT.new()
@@ -19,6 +23,9 @@ func _ready() -> void:
     population = POPULATION_SYSTEM_SCRIPT.new()
     population.name = "PopulationSystem"
     add_child(population)
+    save_system = SAVE_SYSTEM_SCRIPT.new()
+    save_system.name = "SaveSystem"
+    add_child(save_system)
 
     _build_world()
     player = PLAYER_SCENE.instantiate()
@@ -30,36 +37,88 @@ func _ready() -> void:
     hud.mode_changed.connect(_on_mode_changed)
     hud.build_requested.connect(_on_build_requested)
     hud.inventory_requested.connect(_on_inventory_requested)
+    hud.collect_requested.connect(_on_collect_requested)
+    hud.creative_add_requested.connect(_on_creative_add_requested)
+    hud.save_requested.connect(_on_save_requested)
+    hud.load_requested.connect(_on_load_requested)
     simulation.world_changed.connect(_refresh_hud)
     simulation.notification_sent.connect(hud.show_message)
+    _create_resource_deposits()
     _refresh_hud()
 
 func _build_world() -> void:
     world_root = Node3D.new()
     world_root.name = "World"
     add_child(world_root)
+
+    var environment := WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_SKY
+    env.sky = Sky.new()
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.72, 0.78, 0.88)
+    env.ambient_light_energy = 0.8
+    environment.environment = env
+    add_child(environment)
+
+    var sunlight := DirectionalLight3D.new()
+    sunlight.rotation_degrees = Vector3(-48, -32, 0)
+    sunlight.light_energy = 1.15
+    add_child(sunlight)
+
     var ground := StaticBody3D.new()
     ground.name = "Ground"
     world_root.add_child(ground)
-    var mesh := MeshInstance3D.new()
+    var ground_mesh := MeshInstance3D.new()
     var plane := BoxMesh.new()
-    plane.size = Vector3(80, 1, 80)
-    mesh.mesh = plane
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.28, 0.55, 0.30)
-    mesh.material_override = material
-    ground.add_child(mesh)
-    var collision := CollisionShape3D.new()
-    var shape := BoxShape3D.new()
-    shape.size = plane.size
-    collision.shape = shape
-    ground.add_child(collision)
-    for x in range(-5, 6):
-        for z in range(-5, 6):
-            if (x + z) % 4 == 0:
-                _make_block(Vector3(x * 2.0, 0.55, z * 2.0), Color(0.38, 0.62, 0.31))
+    plane.size = Vector3(100, 1, 100)
+    ground_mesh.mesh = plane
+    var ground_material := StandardMaterial3D.new()
+    ground_material.albedo_color = Color(0.27, 0.48, 0.25)
+    ground_mesh.material_override = ground_material
+    ground.add_child(ground_mesh)
+    var ground_collision := CollisionShape3D.new()
+    var ground_shape := BoxShape3D.new()
+    ground_shape.size = plane.size
+    ground_collision.shape = ground_shape
+    ground.add_child(ground_collision)
 
-func _make_block(pos: Vector3, tint: Color) -> void:
+    for x in range(-12, 13):
+        for z in range(-12, 13):
+            var noise_value := sin(float(x) * 0.42) * cos(float(z) * 0.37)
+            if noise_value > 0.82:
+                _make_block(Vector3(x * 2.0, 0.55, z * 2.0), Color(0.34, 0.53, 0.28), false)
+
+func _create_resource_deposits() -> void:
+    _create_deposit(Vector3(7, 0.6, 2), "stone", Color(0.48, 0.49, 0.52), 8)
+    _create_deposit(Vector3(-8, 0.6, -4), "wood", Color(0.36, 0.22, 0.11), 10)
+    _create_deposit(Vector3(4, 0.6, -10), "sand", Color(0.78, 0.68, 0.43), 12)
+    _create_deposit(Vector3(-10, 0.6, 8), "gypsum", Color(0.82, 0.80, 0.72), 5)
+
+func _create_deposit(pos: Vector3, resource_id: String, tint: Color, amount: int) -> void:
+    var body := StaticBody3D.new()
+    body.position = pos
+    body.set_meta("resource_id", resource_id)
+    body.set_meta("amount", amount)
+    world_root.add_child(body)
+    var mesh := MeshInstance3D.new()
+    var shape_mesh := SphereMesh.new()
+    shape_mesh.radius = 0.55
+    shape_mesh.height = 1.1
+    mesh.mesh = shape_mesh
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint
+    mat.roughness = 0.92
+    mesh.material_override = mat
+    body.add_child(mesh)
+    var collision := CollisionShape3D.new()
+    var collision_shape := SphereShape3D.new()
+    collision_shape.radius = 0.6
+    collision.shape = collision_shape
+    body.add_child(collision)
+    resource_nodes.append({"node": body, "resource": resource_id, "amount": amount})
+
+func _make_block(pos: Vector3, tint: Color, removable: bool = true) -> void:
     var body := StaticBody3D.new()
     body.position = pos
     world_root.add_child(body)
@@ -76,27 +135,101 @@ func _make_block(pos: Vector3, tint: Color) -> void:
     block_shape.size = Vector3.ONE
     collision.shape = block_shape
     body.add_child(collision)
+    body.set_meta("player_placed", removable)
+
+func _get_look_target() -> Dictionary:
+    var camera: Camera3D = player.get_node("CameraPivot/Camera3D")
+    var origin := camera.global_position
+    var end := origin + (-camera.global_transform.basis.z * 6.0)
+    var query := PhysicsRayQueryParameters3D.create(origin, end)
+    query.exclude = [player.get_rid()]
+    return get_world_3d().direct_space_state.intersect_ray(query)
 
 func _on_mode_changed(is_creative: bool) -> void:
     creative_mode = is_creative
     simulation.set_mode(0 if creative_mode else 1)
+    hud.set_creative_tools_visible(creative_mode)
 
 func _on_build_requested() -> void:
-    if not creative_mode and not simulation.consume_resource("stone", 1):
-        hud.show_message("Necesitas piedra para construir")
+    if not creative_mode and not simulation.consume_resource(selected_material, 1):
+        hud.show_message("No tienes " + selected_material + " suficiente.")
         return
-    var forward := -player.global_transform.basis.z
-    var target := player.global_position + forward * 3.0
-    var snapped := Vector3(roundf(target.x), 0.5, roundf(target.z))
-    _make_block(snapped, Color(0.63, 0.64, 0.68))
+    var hit := _get_look_target()
+    var place_position: Vector3
+    if hit:
+        place_position = (hit.position + hit.normal * 0.52).snapped(Vector3.ONE)
+    else:
+        place_position = (player.global_position + -player.global_transform.basis.z * 3.0).snapped(Vector3.ONE)
+        place_position.y = 0.5
+    _make_block(place_position, Color(0.58, 0.60, 0.64))
+    hud.show_message("Bloque colocado.")
+    _refresh_hud()
+
+func _on_collect_requested() -> void:
+    var hit := _get_look_target()
+    if not hit:
+        hud.show_message("Acércate a un recurso y míralo.")
+        return
+    var target: Object = hit.collider
+    if not target is Node or not target.has_meta("resource_id"):
+        hud.show_message("No hay ningún recurso ahí.")
+        return
+    var resource_id := str(target.get_meta("resource_id"))
+    var remaining := int(target.get_meta("amount"))
+    if remaining <= 0:
+        hud.show_message("Este depósito se ha agotado.")
+        return
+    var gathered := mini(3, remaining)
+    target.set_meta("amount", remaining - gathered)
+    simulation.add_resource(resource_id, gathered)
+    if remaining - gathered <= 0:
+        target.queue_free()
+    hud.show_message("Has recogido %s de %s." % [gathered, resource_id])
+    _refresh_hud()
+
+func _on_creative_add_requested() -> void:
+    if not creative_mode:
+        hud.show_message("El panel de materiales solo existe en creativo.")
+        return
+    simulation.add_resource(selected_material, 25)
+    hud.show_message("+25 " + selected_material)
     _refresh_hud()
 
 func _on_inventory_requested() -> void:
-    var items: Dictionary = simulation.inventory
-    hud.show_message("Madera: %s · Piedra: %s · Arena: %s · Agua: %s" % [
-        items.get("wood", 0), items.get("stone", 0),
-        items.get("sand", 0), items.get("water", 0)
-    ])
+    var lines: PackedStringArray = []
+    for key in simulation.inventory:
+        lines.append("%s: %s" % [key, simulation.inventory[key]])
+    hud.show_message("  |  ".join(lines))
+
+func _on_save_requested() -> void:
+    var data := {
+        "mode": int(simulation.mode),
+        "money": simulation.player_money,
+        "inventory": simulation.inventory,
+        "day": simulation.world_day,
+        "hour": simulation.world_hour,
+        "population": population.residents
+    }
+    if save_system.save_world(data):
+        hud.show_message("Mundo guardado en este dispositivo.")
+    else:
+        hud.show_message("No se pudo guardar el mundo.")
+
+func _on_load_requested() -> void:
+    var data: Dictionary = save_system.load_world()
+    if data.is_empty():
+        hud.show_message("Todavía no hay ninguna partida guardada.")
+        return
+    simulation.mode = int(data.get("mode", 0))
+    simulation.player_money = float(data.get("money", 250.0))
+    simulation.inventory = data.get("inventory", {})
+    simulation.world_day = int(data.get("day", 1))
+    simulation.world_hour = float(data.get("hour", 8.0))
+    population.residents = data.get("population", [])
+    creative_mode = simulation.mode == 0
+    hud.set_creative_tools_visible(creative_mode)
+    simulation.world_changed.emit()
+    hud.show_message("Partida cargada.")
 
 func _refresh_hud() -> void:
     if hud:
