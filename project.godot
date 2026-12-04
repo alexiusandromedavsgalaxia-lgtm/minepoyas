@@ -8,11 +8,11 @@ config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [display]
 window/size/viewport_width=1180
-window/size/viewport_height=820
+window/size/viewport_height=885
 window/size/window_width_override=1180
-window/size/window_height_override=820
+window/size/window_height_override=885
 window/stretch/mode="canvas_items"
-window/handheld/orientation=1
+window/handheld/orientation=0
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
