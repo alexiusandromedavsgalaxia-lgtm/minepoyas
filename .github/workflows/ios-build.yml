@@ -33,7 +33,14 @@ jobs:
           cp -R /tmp/godot-templates/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable/"
 
       - name: Validate project and GDScript
-        run: godot --headless --path . --editor --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --editor --quit 2>&1 | tee /tmp/godot-validation.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ERROR:' /tmp/godot-validation.log; then
+            echo 'Godot reported script or project errors.'
+            exit 1
+          fi
 
       - name: Generate iOS Xcode project
         env:
