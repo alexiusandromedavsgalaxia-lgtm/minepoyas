@@ -13,6 +13,13 @@ func _run() -> void:
     assert(power.powered["home"] == true)
     assert(power.powered["shop"] == false)
 
+    var backup = power_script.new()
+    backup.register_battery("backup", 10.0, 10.0, 2.0)
+    backup.register_consumer("clinic", 1.0, 10)
+    backup.tick(1.0)
+    assert(backup.powered["clinic"] == true)
+    assert(is_equal_approx(backup.batteries["backup"].charge, 9.0))
+
     var services_script = preload("res://scripts/building_services.gd")
     var services = services_script.new()
     services.register_building("market", "shop", Vector3.ZERO)
@@ -45,6 +52,7 @@ func _run() -> void:
     var components := {"glass": 1, "circuit": 1}
     assert(studio.add_component("test_os", "home_screen", Vector2(40, 40), components))
     assert(studio.compile_project("test_os").ok)
+    assert(studio.connect_components("test_os", "home_screen_0", "home_screen_0") == false)
 
     print("MINEPOYAS_SYSTEMS_SMOKE_OK")
     quit()
