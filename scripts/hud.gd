@@ -7,6 +7,7 @@ signal collect_requested
 signal creative_add_requested
 signal save_requested
 signal load_requested
+signal family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String)
 
 var status_label: Label
 var message_label: Label
@@ -16,6 +17,11 @@ var joystick_base: ColorRect
 var joystick_knob: ColorRect
 var creative_tools: Control
 var mode_label: Label
+var family_panel: PanelContainer
+var family_name_input: LineEdit
+var adult_one_input: LineEdit
+var adult_two_input: LineEdit
+var child_input: LineEdit
 
 func _ready() -> void:
     _make_interface()
@@ -51,6 +57,34 @@ func _make_interface() -> void:
     var creative := _button("CREATIVO", Vector2.ZERO, Vector2(128, 52))
     creative.pressed.connect(func(): mode_changed.emit(true))
     mode_row.add_child(creative)
+
+    var family_open := _button("CREAR FAMILIA", Vector2(18, 226), Vector2(166, 50))
+    family_open.pressed.connect(func(): family_panel.visible = not family_panel.visible)
+    root.add_child(family_open)
+
+    family_panel = PanelContainer.new()
+    family_panel.position = Vector2(196, 220)
+    family_panel.custom_minimum_size = Vector2(280, 300)
+    family_panel.visible = false
+    root.add_child(family_panel)
+    var family_form := VBoxContainer.new()
+    family_form.add_theme_constant_override("separation", 8)
+    family_panel.add_child(family_form)
+    var family_title := Label.new()
+    family_title.text = "NUEVA FAMILIA"
+    family_title.add_theme_font_size_override("font_size", 18)
+    family_form.add_child(family_title)
+    family_name_input = _line_input("Apellido de la familia")
+    family_form.add_child(family_name_input)
+    adult_one_input = _line_input("Nombre del adulto 1")
+    family_form.add_child(adult_one_input)
+    adult_two_input = _line_input("Nombre del adulto 2")
+    family_form.add_child(adult_two_input)
+    child_input = _line_input("Nombre del hijo/a")
+    family_form.add_child(child_input)
+    var create_family_button := _button("AÑADIR AL MUNDO", Vector2.ZERO, Vector2(230, 48))
+    create_family_button.pressed.connect(_submit_family)
+    family_form.add_child(create_family_button)
 
     creative_tools = HBoxContainer.new()
     creative_tools.position = Vector2(18, 166)
@@ -116,6 +150,28 @@ func _make_interface() -> void:
     joystick_knob.position = Vector2(74, -142)
     joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
     root.add_child(joystick_knob)
+
+func _line_input(hint: String) -> LineEdit:
+    var field := LineEdit.new()
+    field.placeholder_text = hint
+    field.custom_minimum_size = Vector2(240, 42)
+    field.clear_button_enabled = true
+    return field
+
+func _submit_family() -> void:
+    var surname := family_name_input.text.strip_edges()
+    var first := adult_one_input.text.strip_edges()
+    var second := adult_two_input.text.strip_edges()
+    var child := child_input.text.strip_edges()
+    if surname.is_empty() or first.is_empty() or second.is_empty() or child.is_empty():
+        show_message("Completa los cuatro nombres.")
+        return
+    family_create_requested.emit(surname, first, second, child)
+    family_name_input.clear()
+    adult_one_input.clear()
+    adult_two_input.clear()
+    child_input.clear()
+    family_panel.visible = false
 
 func _button(label_text: String, pos: Vector2, dimensions: Vector2) -> Button:
     var button := Button.new()
