@@ -25,6 +25,8 @@ var player_placed_nodes: Array[Node3D] = []
 var family_home_nodes: Dictionary = {}
 var creative_mode := true
 var selected_material := "stone"
+var bus_actor: Node3D
+var bus_progress := 0.0
 
 func _ready() -> void:
     simulation = WORLD_SIMULATION_SCRIPT.new()
@@ -49,7 +51,9 @@ func _ready() -> void:
     _build_world()
     player = PLAYER_SCENE.instantiate()
     add_child(player)
-    player.global_position = Vector3(0, 2, 5)
+    player.add_to_group("player")
+    var terrain: Node3D = world_root.get_node("ProceduralTerrain")
+    player.global_position = Vector3(0, float(terrain.call("height_at", 0.0, 5.0)) + 1.5, 5)
 
     hud = HUD_SCENE.instantiate()
     add_child(hud)
@@ -98,34 +102,19 @@ func _build_world() -> void:
     sunlight.light_energy = 1.15
     add_child(sunlight)
 
-    var ground := StaticBody3D.new()
-    ground.name = "Ground"
-    world_root.add_child(ground)
-    var ground_mesh := MeshInstance3D.new()
-    var plane := BoxMesh.new()
-    plane.size = Vector3(100, 1, 100)
-    ground_mesh.mesh = plane
-    var ground_material := StandardMaterial3D.new()
-    ground_material.albedo_color = Color(0.27, 0.48, 0.25)
-    ground_mesh.material_override = ground_material
-    ground.add_child(ground_mesh)
-    var ground_collision := CollisionShape3D.new()
-    var ground_shape := BoxShape3D.new()
-    ground_shape.size = plane.size
-    ground_collision.shape = ground_shape
-    ground.add_child(ground_collision)
+    var terrain_script = load("res://scripts/chunk_world.gd")
+    var terrain: Node3D = terrain_script.new()
+    terrain.name = "ProceduralTerrain"
+    terrain.add_to_group("procedural_terrain")
+    world_root.add_child(terrain)
     _create_factory_building()
-
-    for x in range(-12, 13):
-        for z in range(-12, 13):
-            var noise_value := sin(float(x) * 0.42) * cos(float(z) * 0.37)
-            if noise_value > 0.82:
-                _make_block(Vector3(x * 2.0, 0.55, z * 2.0), Color(0.34, 0.53, 0.28), false)
+    _create_service_buildings()
 
 func _create_factory_building() -> void:
     var factory := StaticBody3D.new()
     factory.name = "TownFactory"
-    factory.position = Vector3(4, 0.5, -4)
+    var terrain: Node3D = world_root.get_node("ProceduralTerrain")
+    factory.position = Vector3(4, float(terrain.call("height_at", 4.0, -4.0)), -4)
     world_root.add_child(factory)
 
     var building := MeshInstance3D.new()
@@ -175,6 +164,71 @@ func _create_factory_building() -> void:
     sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     factory.add_child(sign)
 
+func _create_service_buildings() -> void:
+    var terrain: Node3D = world_root.get_node("ProceduralTerrain")
+    ElectricityGrid.register_generator("town_solar_array", 4.0)
+    BuildingServices.register_building("town_factory", "workplace", Vector3(4, float(terrain.call("height_at", 4.0, -4.0)), -4), 1.5)
+    _create_shop("market_grocery", "ALIMENTACIÓN", Vector3(-10, 0, -10), Color(0.72, 0.55, 0.28))
+    _create_shop("market_hardware", "FERRETERÍA", Vector3(12, 0, 10), Color(0.42, 0.58, 0.68))
+    BuildingServices.stock_shop("market_grocery", "food", 40, 4.0)
+    BuildingServices.stock_shop("market_grocery", "water", 60, 0.5)
+    BuildingServices.stock_shop("market_hardware", "wood", 30, 3.0)
+    BuildingServices.stock_shop("market_hardware", "metal", 20, 8.0)
+    TransitNetwork.add_stop("north", Vector3(-14, float(terrain.call("height_at", -14.0, 0.0)), 0))
+    TransitNetwork.add_stop("market", Vector3(-10, float(terrain.call("height_at", -10.0, -10.0)), -10))
+    TransitNetwork.add_stop("south", Vector3(12, float(terrain.call("height_at", 12.0, 10.0)), 10))
+    TransitNetwork.create_route("town_bus", ["north", "market", "south"], 1.5, 12.0)
+    bus_actor = Node3D.new()
+    bus_actor.name = "TownBus"
+    var bus_mesh := MeshInstance3D.new()
+    var bus_shape := BoxMesh.new()
+    bus_shape.size = Vector3(2.6, 1.2, 1.3)
+    bus_mesh.mesh = bus_shape
+    var bus_material := StandardMaterial3D.new()
+    bus_material.albedo_color = Color(0.88, 0.72, 0.18)
+    bus_mesh.material_override = bus_material
+    bus_actor.add_child(bus_mesh)
+    world_root.add_child(bus_actor)
+
+func _create_shop(shop_id: String, sign_text: String, position: Vector3, tint: Color) -> void:
+    var terrain: Node3D = world_root.get_node("ProceduralTerrain")
+    position.y = float(terrain.call("height_at", position.x, position.z))
+    BuildingServices.register_building(shop_id, "shop", position, 0.6)
+    var shop := StaticBody3D.new()
+    shop.name = shop_id
+    shop.position = position
+    world_root.add_child(shop)
+    var body := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = Vector3(5.0, 2.6, 4.0)
+    body.mesh = box
+    body.position.y = 1.3
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    body.material_override = material
+    shop.add_child(body)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = box.size
+    collision.shape = shape
+    collision.position.y = 1.3
+    shop.add_child(collision)
+    var sign := Label3D.new()
+    sign.text = sign_text
+    sign.position = Vector3(0, 2.8, -2.1)
+    sign.font_size = 30
+    sign.outline_size = 6
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    shop.add_child(sign)
+
+func _process(delta: float) -> void:
+    ElectricityGrid.tick(delta / 3600.0)
+    IndustrialExpansion.tick(delta, {"town_factory": simulation.inventory})
+    if bus_actor != null and TransitNetwork.vehicles.has("town_bus"):
+        TransitNetwork.advance_route("town_bus", delta, 0.025)
+        bus_progress = float(TransitNetwork.vehicles["town_bus"].position)
+        bus_actor.global_position = TransitNetwork.get_route_position("town_bus", bus_progress) + Vector3(0, 0.8, 0)
+
 func _create_resource_deposits() -> void:
     _create_deposit(Vector3(7, 0.6, 2), "stone", Color(0.48, 0.49, 0.52), 8)
     _create_deposit(Vector3(-8, 0.6, -4), "wood", Color(0.36, 0.22, 0.11), 10)
@@ -186,6 +240,8 @@ func _create_resource_deposits() -> void:
 
 func _create_deposit(pos: Vector3, resource_id: String, tint: Color, amount: int) -> void:
     var body := StaticBody3D.new()
+    var terrain: Node3D = world_root.get_node("ProceduralTerrain")
+    pos.y = float(terrain.call("height_at", pos.x, pos.z)) + 0.6
     body.position = pos
     body.set_meta("resource_id", resource_id)
     body.set_meta("amount", amount)
@@ -262,6 +318,8 @@ func _sync_residents() -> void:
 func _create_family_home(family_id: int, family_name: String, home_position: Vector3) -> void:
     if family_home_nodes.has(family_id):
         return
+    var terrain: Node3D = world_root.get_node("ProceduralTerrain")
+    home_position.y = float(terrain.call("height_at", home_position.x, home_position.z))
     var home := StaticBody3D.new()
     home.name = "FamilyHome_%s" % family_id
     home.position = home_position
@@ -394,7 +452,8 @@ func _on_build_requested() -> void:
         place_position = (hit.position + hit.normal * 0.52).snapped(Vector3.ONE)
     else:
         place_position = (player.global_position + -player.global_transform.basis.z * 3.0).snapped(Vector3.ONE)
-        place_position.y = 0.5
+        var terrain: Node3D = world_root.get_node("ProceduralTerrain")
+        place_position.y = float(terrain.call("height_at", place_position.x, place_position.z)) + 0.5
     _make_block(place_position, Color(0.58, 0.60, 0.64))
     hud.show_message("Bloque colocado.")
     _refresh_hud()
