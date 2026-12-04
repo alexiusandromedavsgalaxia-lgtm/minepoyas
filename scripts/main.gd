@@ -187,9 +187,9 @@ func _sync_residents() -> void:
             var actor: CharacterBody3D = RESIDENT_SCENE.instantiate()
             world_root.add_child(actor)
             actor.global_position = Vector3(randf_range(-3.0, 3.0), 2.0, randf_range(-3.0, 3.0))
-            actor.setup(resident)
+            actor.call("setup", resident)
             resident_actors[resident_id] = actor
-        resident_actors[resident_id].set_activity(str(resident["activity"]))
+        resident_actors[resident_id].call("set_activity", str(resident["activity"]))
     for resident_id in resident_actors.keys():
         if not active_ids.has(int(resident_id)):
             resident_actors[resident_id].queue_free()
