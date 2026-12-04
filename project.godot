@@ -1,4 +1,5 @@
 ; MINEPOYAS - Godot 4 project
+; iOS export: icon and ASTC texture import enabled
 config_version=5
 
 [application]
