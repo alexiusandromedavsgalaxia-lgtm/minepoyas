@@ -114,12 +114,66 @@ func _build_world() -> void:
     ground_shape.size = plane.size
     ground_collision.shape = ground_shape
     ground.add_child(ground_collision)
+    _create_factory_building()
 
     for x in range(-12, 13):
         for z in range(-12, 13):
             var noise_value := sin(float(x) * 0.42) * cos(float(z) * 0.37)
             if noise_value > 0.82:
                 _make_block(Vector3(x * 2.0, 0.55, z * 2.0), Color(0.34, 0.53, 0.28), false)
+
+func _create_factory_building() -> void:
+    var factory := StaticBody3D.new()
+    factory.name = "TownFactory"
+    factory.position = Vector3(4, 0.5, -4)
+    world_root.add_child(factory)
+
+    var building := MeshInstance3D.new()
+    var building_mesh := BoxMesh.new()
+    building_mesh.size = Vector3(5.0, 2.4, 4.0)
+    building.mesh = building_mesh
+    building.position = Vector3(0, 1.2, 0)
+    var building_material := StandardMaterial3D.new()
+    building_material.albedo_color = Color(0.42, 0.46, 0.50)
+    building.material_override = building_material
+    factory.add_child(building)
+
+    var collision := CollisionShape3D.new()
+    var collision_shape := BoxShape3D.new()
+    collision_shape.size = building_mesh.size
+    collision.position = building.position
+    collision.shape = collision_shape
+    factory.add_child(collision)
+
+    var roof := MeshInstance3D.new()
+    var roof_mesh := BoxMesh.new()
+    roof_mesh.size = Vector3(5.5, 0.3, 4.5)
+    roof.mesh = roof_mesh
+    roof.position = Vector3(0, 2.55, 0)
+    var roof_material := StandardMaterial3D.new()
+    roof_material.albedo_color = Color(0.18, 0.22, 0.27)
+    roof.material_override = roof_material
+    factory.add_child(roof)
+
+    var chimney := MeshInstance3D.new()
+    var chimney_mesh := CylinderMesh.new()
+    chimney_mesh.top_radius = 0.35
+    chimney_mesh.bottom_radius = 0.42
+    chimney_mesh.height = 2.0
+    chimney.mesh = chimney_mesh
+    chimney.position = Vector3(1.5, 3.6, -0.8)
+    var chimney_material := StandardMaterial3D.new()
+    chimney_material.albedo_color = Color(0.55, 0.25, 0.19)
+    chimney.material_override = chimney_material
+    factory.add_child(chimney)
+
+    var sign := Label3D.new()
+    sign.text = "FÁBRICA"
+    sign.position = Vector3(0, 2.0, -2.08)
+    sign.font_size = 34
+    sign.outline_size = 7
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    factory.add_child(sign)
 
 func _create_resource_deposits() -> void:
     _create_deposit(Vector3(7, 0.6, 2), "stone", Color(0.48, 0.49, 0.52), 8)
@@ -294,6 +348,9 @@ func _on_hire_worker_requested() -> void:
     hud.show_message("No hay adultos disponibles para contratar.")
 
 func _on_production_requested(recipe_id: String) -> void:
+    if player.global_position.distance_to(Vector3(4, 0.5, -4)) > 16.0:
+        hud.show_message("Acércate a la fábrica del pueblo para producir.")
+        return
     factory_system.produce(recipe_id)
 
 func _on_os_create_requested(project_name: String) -> void:
