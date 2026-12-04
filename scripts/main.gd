@@ -2,25 +2,37 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const HUD_SCENE := preload("res://scenes/hud.tscn")
+const WORLD_SIMULATION_SCRIPT := preload("res://scripts/world_simulation.gd")
+const POPULATION_SYSTEM_SCRIPT := preload("res://scripts/population_system.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
 var world_root: Node3D
+var simulation: Node
+var population: Node
 var creative_mode := true
-var money := 250.0
-var inventory := {"wood": 12, "stone": 24, "sand": 8, "water": 10}
 
 func _ready() -> void:
+    simulation = WORLD_SIMULATION_SCRIPT.new()
+    simulation.name = "WorldSimulation"
+    add_child(simulation)
+    population = POPULATION_SYSTEM_SCRIPT.new()
+    population.name = "PopulationSystem"
+    add_child(population)
+
     _build_world()
     player = PLAYER_SCENE.instantiate()
     add_child(player)
     player.global_position = Vector3(0, 2, 5)
+
     hud = HUD_SCENE.instantiate()
     add_child(hud)
     hud.mode_changed.connect(_on_mode_changed)
     hud.build_requested.connect(_on_build_requested)
     hud.inventory_requested.connect(_on_inventory_requested)
-    hud.update_status(creative_mode, money, inventory)
+    simulation.world_changed.connect(_refresh_hud)
+    simulation.notification_sent.connect(hud.show_message)
+    _refresh_hud()
 
 func _build_world() -> void:
     world_root = Node3D.new()
@@ -67,22 +79,26 @@ func _make_block(pos: Vector3, tint: Color) -> void:
 
 func _on_mode_changed(is_creative: bool) -> void:
     creative_mode = is_creative
-    hud.update_status(creative_mode, money, inventory)
+    simulation.set_mode(0 if creative_mode else 1)
 
 func _on_build_requested() -> void:
-    if not creative_mode:
-        if int(inventory.get("stone", 0)) < 1:
-            hud.show_message("Necesitas piedra para construir")
-            return
-        inventory["stone"] = int(inventory["stone"]) - 1
+    if not creative_mode and not simulation.consume_resource("stone", 1):
+        hud.show_message("Necesitas piedra para construir")
+        return
     var forward := -player.global_transform.basis.z
     var target := player.global_position + forward * 3.0
     var snapped := Vector3(roundf(target.x), 0.5, roundf(target.z))
     _make_block(snapped, Color(0.63, 0.64, 0.68))
-    hud.update_status(creative_mode, money, inventory)
+    _refresh_hud()
 
 func _on_inventory_requested() -> void:
+    var items: Dictionary = simulation.inventory
     hud.show_message("Madera: %s · Piedra: %s · Arena: %s · Agua: %s" % [
-        inventory.get("wood", 0), inventory.get("stone", 0),
-        inventory.get("sand", 0), inventory.get("water", 0)
+        items.get("wood", 0), items.get("stone", 0),
+        items.get("sand", 0), items.get("water", 0)
     ])
+
+func _refresh_hud() -> void:
+    if hud:
+        creative_mode = simulation.mode == 0
+        hud.update_status(creative_mode, simulation.player_money, simulation.inventory)
