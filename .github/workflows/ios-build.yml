@@ -2,7 +2,7 @@ name: iOS export (macOS runner)
 
 concurrency:
   group: minepoyas-ios-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
@@ -58,6 +58,16 @@ jobs:
           set -o pipefail
           godot --headless --path . --script res://tests/systems_smoke.gd 2>&1 | tee /tmp/godot-systems.log
           grep -q "MINEPOYAS_SYSTEMS_SMOKE_OK" /tmp/godot-systems.log
+
+      - name: Verify iOS export prerequisites
+        shell: bash
+        run: |
+          test -s icon.svg
+          grep -q 'config/icon="res://icon.svg"' project.godot
+          grep -q 'textures/vram_compression/import_etc2_astc=true' project.godot
+          grep -q 'application/app_store_team_id="[^"]\{10\}"' export_presets.cfg
+          grep -q 'application/bundle_identifier="com.alexius.mimepoyas"' export_presets.cfg
+          echo "MINEPOYAS_IOS_EXPORT_PREREQUISITES_OK"
 
       - name: Export iOS Xcode project
         shell: bash
