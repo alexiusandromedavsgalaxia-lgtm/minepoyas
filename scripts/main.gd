@@ -47,6 +47,8 @@ func _ready() -> void:
     hud.family_create_requested.connect(_on_family_create_requested)
     hud.market_buy_requested.connect(_on_market_buy_requested)
     hud.market_sell_requested.connect(_on_market_sell_requested)
+    hud.resource_selected.connect(_on_resource_selected)
+    hud.creative_money_changed.connect(_on_creative_money_changed)
     _create_resource_deposits()
     _refresh_hud()
 
@@ -206,13 +208,21 @@ func _on_collect_requested() -> void:
     hud.show_message("Has recogido %s de %s." % [gathered, resource_id])
     _refresh_hud()
 
-func _on_creative_add_requested() -> void:
+func _on_creative_add_requested(resource_id: String, amount: int) -> void:
     if not creative_mode:
         hud.show_message("El panel de materiales solo existe en creativo.")
         return
-    simulation.add_resource(selected_material, 25)
-    hud.show_message("+25 " + selected_material)
+    simulation.add_resource(resource_id, amount)
+    hud.show_message("+%s %s" % [amount, resource_id])
     _refresh_hud()
+
+func _on_resource_selected(resource_id: String) -> void:
+    selected_material = resource_id
+
+func _on_creative_money_changed(amount: float) -> void:
+    if creative_mode:
+        simulation.player_money = amount
+        _refresh_hud()
 
 func _on_inventory_requested() -> void:
     var lines: PackedStringArray = []
