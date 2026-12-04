@@ -80,6 +80,7 @@ func _ready() -> void:
     hud.os_component_requested.connect(_on_os_component_requested)
     hud.os_compile_requested.connect(_on_os_compile_requested)
     hud.os_update_requested.connect(_on_os_update_requested)
+    hud.os_connection_requested.connect(_on_os_connection_requested)
     _create_resource_deposits()
     _refresh_hud()
 
@@ -469,6 +470,12 @@ func _on_os_compile_requested() -> void:
         hud.show_message("El diseñador visual no puede compilar un proyecto vacío.")
         return
     technology_system.compile_project(active_os_project_id)
+
+func _on_os_connection_requested(from_node: String, to_node: String) -> void:
+    if active_visual_os_id.is_empty():
+        return
+    if not OSStudio.connect_components(active_visual_os_id, from_node, to_node):
+        hud.show_message("No se pudo conectar esos módulos.")
 
 func _on_os_update_requested() -> void:
     if active_os_project_id < 0 or not technology_system.update_project(active_os_project_id):
