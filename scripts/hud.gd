@@ -14,6 +14,7 @@ signal os_create_requested(project_name: String)
 signal os_component_requested(component_id: String)
 signal os_compile_requested
 signal os_update_requested
+signal os_connection_requested(from_node: String, to_node: String)
 signal save_requested
 signal load_requested
 signal family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String)
@@ -43,6 +44,8 @@ var os_panel: PanelContainer
 var recipe_selector: OptionButton
 var os_name_input: LineEdit
 var os_component_selector: OptionButton
+var os_graph: GraphEdit
+var os_graph_counter := 0
 var company_name_input: LineEdit
 const RESOURCE_IDS := ["wood", "stone", "sand", "water", "gypsum", "metal", "food", "silicon", "copper", "planks", "glass", "metal_parts", "circuit", "battery", "smartphone", "limestone", "coal", "iron_ore", "copper_ore", "oil", "steel", "copper_wire", "plastic", "cement", "solar_panel", "motor", "bus"]
 
@@ -199,8 +202,8 @@ func _make_interface() -> void:
     root.add_child(os_open)
 
     os_panel = PanelContainer.new()
-    os_panel.position = Vector2(238, 400)
-    os_panel.custom_minimum_size = Vector2(290, 280)
+    os_panel.position = Vector2(238, 170)
+    os_panel.custom_minimum_size = Vector2(650, 610)
     os_panel.visible = false
     root.add_child(os_panel)
     var os_column := VBoxContainer.new()
@@ -212,7 +215,10 @@ func _make_interface() -> void:
     os_name_input = _line_input("Nombre del sistema operativo")
     os_column.add_child(os_name_input)
     var create_os := _button("NUEVO PROYECTO", Vector2.ZERO, Vector2(240, 44))
-    create_os.pressed.connect(func(): os_create_requested.emit(os_name_input.text))
+    create_os.pressed.connect(func():
+        _clear_os_graph()
+        os_create_requested.emit(os_name_input.text)
+    )
     os_column.add_child(create_os)
     os_component_selector = OptionButton.new()
     os_component_selector.add_item("Pantalla de inicio", 0)
@@ -220,6 +226,10 @@ func _make_interface() -> void:
     os_component_selector.add_item("Tienda de aplicaciones", 2)
     os_component_selector.add_item("Notificaciones", 3)
     os_component_selector.add_item("Gestor de archivos", 4)
+    os_component_selector.add_item("Navegador", 5)
+    os_component_selector.add_item("Lanzador de aplicaciones", 6)
+    os_component_selector.add_item("Gestor de energía", 7)
+    os_component_selector.add_item("Accesibilidad", 8)
     os_column.add_child(os_component_selector)
     var add_component := _button("AÑADIR COMPONENTE", Vector2.ZERO, Vector2(240, 44))
     add_component.pressed.connect(_submit_os_component)
@@ -230,6 +240,11 @@ func _make_interface() -> void:
     var update_os := _button("ACTUALIZAR VERSIÓN", Vector2.ZERO, Vector2(240, 44))
     update_os.pressed.connect(func(): os_update_requested.emit())
     os_column.add_child(update_os)
+    os_graph = GraphEdit.new()
+    os_graph.custom_minimum_size = Vector2(600, 390)
+    os_graph.right_disconnects = true
+    os_graph.connection_request.connect(_on_os_graph_connection_request)
+    os_column.add_child(os_graph)
 
     creative_tools = HBoxContainer.new()
     creative_tools.position = Vector2(168, 166)
@@ -326,11 +341,42 @@ func _submit_production() -> void:
     if index >= 0 and index < recipe_ids.size():
         production_requested.emit(recipe_ids[index])
 
+
+func _add_os_graph_node(component_id: String) -> void:
+    if os_graph == null:
+        return
+    var graph_node := GraphNode.new()
+    graph_node.name = "%s_%d" % [component_id, os_graph_counter]
+    os_graph_counter += 1
+    graph_node.title = component_id.replace("_", " ").capitalize()
+    graph_node.position_offset = Vector2(24 + (os_graph_counter - 1) % 3 * 190, 24 + floori(float(os_graph_counter - 1) / 3.0) * 112)
+    graph_node.custom_minimum_size = Vector2(170, 72)
+    var label := Label.new()
+    label.text = "Módulo del sistema"
+    graph_node.add_child(label)
+    graph_node.set_slot(0, true, 0, Color(0.35, 0.72, 0.95), true, 0, Color(0.45, 0.85, 0.55))
+    os_graph.add_child(graph_node)
+
+func _clear_os_graph() -> void:
+    if os_graph == null:
+        return
+    for child in os_graph.get_children():
+        child.queue_free()
+    os_graph.clear_connections()
+    os_graph_counter = 0
+
+func _on_os_graph_connection_request(from_node: StringName, from_port: int, to_node: StringName, to_port: int) -> void:
+    if from_node == to_node:
+        return
+    os_graph.connect_node(from_node, from_port, to_node, to_port)
+    os_connection_requested.emit(str(from_node), str(to_node))
+
 func _submit_os_component() -> void:
-    var component_ids := ["home_screen", "settings", "app_store", "notifications", "file_manager"]
+    var component_ids := ["home_screen", "settings", "app_store", "notifications", "file_manager", "browser", "app_grid", "power_manager", "accessibility"]
     var index := os_component_selector.selected
     if index >= 0 and index < component_ids.size():
         os_component_requested.emit(component_ids[index])
+        _add_os_graph_node(component_ids[index])
 
 func _on_material_selected(index: int) -> void:
     if index >= 0 and index < RESOURCE_IDS.size():
