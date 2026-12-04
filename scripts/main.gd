@@ -172,14 +172,17 @@ func _create_service_buildings() -> void:
     BuildingServices.register_building("town_factory", "workplace", Vector3(4, float(terrain.call("height_at", 4.0, -4.0)), -4), 1.5)
     _create_shop("market_grocery", "ALIMENTACIÓN", Vector3(-10, 0, -10), Color(0.72, 0.55, 0.28))
     _create_shop("market_hardware", "FERRETERÍA", Vector3(12, 0, 10), Color(0.42, 0.58, 0.68))
+    _create_public_building("town_school", "COLEGIO", Vector3(-2, 0, 16), Color(0.68, 0.52, 0.34), "school", 1.0)
+    _create_public_building("town_park", "PARQUE", Vector3(20, 0, -4), Color(0.26, 0.52, 0.30), "park", 0.0)
     BuildingServices.stock_shop("market_grocery", "food", 40, 4.0)
     BuildingServices.stock_shop("market_grocery", "water", 60, 0.5)
     BuildingServices.stock_shop("market_hardware", "wood", 30, 3.0)
     BuildingServices.stock_shop("market_hardware", "metal", 20, 8.0)
     TransitNetwork.add_stop("north", Vector3(-14, float(terrain.call("height_at", -14.0, 0.0)), 0))
     TransitNetwork.add_stop("market", Vector3(-10, float(terrain.call("height_at", -10.0, -10.0)), -10))
+    TransitNetwork.add_stop("school", Vector3(-2, float(terrain.call("height_at", -2.0, 16.0)), 16))
     TransitNetwork.add_stop("south", Vector3(12, float(terrain.call("height_at", 12.0, 10.0)), 10))
-    TransitNetwork.create_route("town_bus", ["north", "market", "south"], 1.5, 12.0)
+    TransitNetwork.create_route("town_bus", ["north", "market", "school", "south"], 1.5, 12.0)
     bus_actor = Node3D.new()
     bus_actor.name = "TownBus"
     var bus_mesh := MeshInstance3D.new()
@@ -191,6 +194,38 @@ func _create_service_buildings() -> void:
     bus_mesh.material_override = bus_material
     bus_actor.add_child(bus_mesh)
     world_root.add_child(bus_actor)
+
+
+func _create_public_building(building_id: String, sign_text: String, position: Vector3, tint: Color, kind: String, power_kw: float) -> void:
+    var terrain: Node3D = world_root.get_node("ProceduralTerrain")
+    position.y = float(terrain.call("height_at", position.x, position.z))
+    BuildingServices.register_building(building_id, kind, position, power_kw)
+    var structure := StaticBody3D.new()
+    structure.name = building_id
+    structure.position = position
+    world_root.add_child(structure)
+    var body := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = Vector3(6.0, 2.8, 5.0)
+    body.mesh = box
+    body.position.y = 1.4
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    body.material_override = material
+    structure.add_child(body)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = box.size
+    collision.shape = shape
+    collision.position.y = 1.4
+    structure.add_child(collision)
+    var sign := Label3D.new()
+    sign.text = sign_text
+    sign.position = Vector3(0, 3.0, -2.6)
+    sign.font_size = 30
+    sign.outline_size = 6
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    structure.add_child(sign)
 
 func _create_shop(shop_id: String, sign_text: String, position: Vector3, tint: Color) -> void:
     var terrain: Node3D = world_root.get_node("ProceduralTerrain")
@@ -308,6 +343,8 @@ func _sync_residents() -> void:
         for family in population.families:
             if int(family["id"]) == int(resident.get("family_id", 0)):
                 home_position = Vector3(family["home_position"])
+                var terrain: Node3D = world_root.get_node("ProceduralTerrain")
+                home_position.y = float(terrain.call("height_at", home_position.x, home_position.z))
                 break
         if not resident_actors.has(resident_id):
             var actor: CharacterBody3D = RESIDENT_SCENE.instantiate()
