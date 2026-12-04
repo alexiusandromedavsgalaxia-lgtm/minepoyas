@@ -21,6 +21,7 @@ var active_os_project_id := -1
 var active_company_id := -1
 var resource_nodes: Array[Dictionary] = []
 var resident_actors: Dictionary = {}
+var player_placed_nodes: Array[Node3D] = []
 var creative_mode := true
 var selected_material := "stone"
 
@@ -169,6 +170,8 @@ func _make_block(pos: Vector3, tint: Color, removable: bool = true) -> void:
     collision.shape = block_shape
     body.add_child(collision)
     body.set_meta("player_placed", removable)
+    if removable:
+        player_placed_nodes.append(body)
 
 func _get_look_target() -> Dictionary:
     var camera: Camera3D = player.get_node("CameraPivot/Camera3D")
@@ -327,6 +330,33 @@ func _on_inventory_requested() -> void:
         lines.append("%s: %s" % [key, simulation.inventory[key]])
     hud.show_message("  |  ".join(lines))
 
+func _get_player_block_positions() -> Array[Vector3]:
+    var positions: Array[Vector3] = []
+    for node in player_placed_nodes:
+        if is_instance_valid(node):
+            positions.append(node.position)
+    return positions
+
+func _get_resource_deposit_data() -> Array[Dictionary]:
+    var deposits: Array[Dictionary] = []
+    for entry in resource_nodes:
+        var node: Node3D = entry["node"]
+        if is_instance_valid(node):
+            deposits.append({
+                "position": node.position,
+                "resource": str(node.get_meta("resource_id")),
+                "amount": int(node.get_meta("amount"))
+            })
+    return deposits
+
+func _get_resident_positions() -> Dictionary:
+    var positions: Dictionary = {}
+    for resident_id in resident_actors:
+        var actor: Node3D = resident_actors[resident_id]
+        if is_instance_valid(actor):
+            positions[resident_id] = actor.global_position
+    return positions
+
 func _on_save_requested() -> void:
     var data := {
         "mode": int(simulation.mode),
@@ -343,7 +373,13 @@ func _on_save_requested() -> void:
         "technology_projects": technology_system.projects,
         "next_project_id": technology_system.next_project_id,
         "active_os_project_id": active_os_project_id,
-        "active_company_id": active_company_id
+        "active_company_id": active_company_id,
+        "player_position": player.global_position,
+        "player_rotation": player.rotation,
+        "player_blocks": _get_player_block_positions(),
+        "resource_deposits": _get_resource_deposit_data(),
+        "resident_positions": _get_resident_positions(),
+        "active_factory_jobs": factory_system.active_jobs
     }
     if save_system.save_world(data):
         hud.show_message("Mundo guardado en este dispositivo.")
@@ -370,7 +406,32 @@ func _on_load_requested() -> void:
     technology_system.next_project_id = int(data.get("next_project_id", technology_system.projects.size() + 1))
     active_os_project_id = int(data.get("active_os_project_id", -1))
     active_company_id = int(data.get("active_company_id", -1))
+    factory_system.active_jobs = data.get("active_factory_jobs", [])
+    for block in player_placed_nodes:
+        if is_instance_valid(block):
+            block.queue_free()
+    player_placed_nodes.clear()
+    for block_position in data.get("player_blocks", []):
+        _make_block(Vector3(block_position), Color(0.58, 0.60, 0.64))
+    for entry in resource_nodes:
+        var old_node: Node3D = entry["node"]
+        if is_instance_valid(old_node):
+            old_node.queue_free()
+    resource_nodes.clear()
+    for deposit in data.get("resource_deposits", []):
+        if int(deposit.get("amount", 0)) > 0:
+            _create_deposit(Vector3(deposit["position"]), str(deposit["resource"]), Color(0.6, 0.58, 0.52), int(deposit["amount"]))
+    for resident_id in resident_actors:
+        if is_instance_valid(resident_actors[resident_id]):
+            resident_actors[resident_id].queue_free()
+    resident_actors.clear()
     _sync_residents()
+    var saved_positions: Dictionary = data.get("resident_positions", {})
+    for resident_id in saved_positions:
+        if resident_actors.has(int(resident_id)):
+            resident_actors[int(resident_id)].global_position = Vector3(saved_positions[resident_id])
+    player.global_position = Vector3(data.get("player_position", Vector3(0, 2, 5)))
+    player.rotation = Vector3(data.get("player_rotation", Vector3.ZERO))
     creative_mode = simulation.mode == 0
     hud.set_creative_tools_visible(creative_mode)
     simulation.world_changed.emit()
