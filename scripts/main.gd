@@ -308,7 +308,7 @@ func _on_new_day(_day_number: int) -> void:
     factory_system.process_daily_payroll(population)
 
 func _on_family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String) -> void:
-    var family_id := population.create_family(family_name, adult_one, adult_two, child_name)
+    var family_id: int = int(population.create_family(family_name, adult_one, adult_two, child_name))
     for family in population.families:
         if int(family["id"]) == family_id:
             _create_family_home(family_id, family_name, Vector3(family["home_position"]))
