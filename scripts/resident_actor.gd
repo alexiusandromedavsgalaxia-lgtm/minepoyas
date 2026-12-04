@@ -40,6 +40,7 @@ func set_activity(value: String) -> void:
     if name_tag:
         name_tag.text = "%s · %s" % [resident_name, _activity_label()]
     _apply_color()
+    _choose_destination()
 
 func _activity_label() -> String:
     match resident_activity:
@@ -65,11 +66,21 @@ func _apply_color() -> void:
     $Body.material_override = material
 
 func _choose_destination() -> void:
-    destination = wander_center + Vector3(
-        randf_range(-wander_radius, wander_radius),
-        0.0,
-        randf_range(-wander_radius, wander_radius)
-    )
+    var target_center := wander_center
+    var radius := wander_radius
+    if resident_activity == "working" and BuildingServices.buildings.has("town_factory"):
+        target_center = BuildingServices.buildings["town_factory"].position
+        radius = 3.0
+    elif resident_activity == "school" and BuildingServices.buildings.has("town_school"):
+        target_center = BuildingServices.buildings["town_school"].position
+        radius = 3.0
+    elif resident_activity == "eating" and BuildingServices.buildings.has("market_grocery"):
+        target_center = BuildingServices.buildings["market_grocery"].position
+        radius = 2.5
+    elif resident_activity == "leisure" and BuildingServices.buildings.has("town_park"):
+        target_center = BuildingServices.buildings["town_park"].position
+        radius = 5.0
+    destination = target_center + Vector3(randf_range(-radius, radius), 0.0, randf_range(-radius, radius))
     if is_instance_valid(NavigationService):
         waypoints = NavigationService.find_path_grid(global_position, destination)
         waypoint_index = 0
