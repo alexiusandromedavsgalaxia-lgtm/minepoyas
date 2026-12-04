@@ -128,13 +128,13 @@ func _make_interface() -> void:
     var market_column := VBoxContainer.new()
     market_panel.add_child(market_column)
     var market_title := Label.new()
-    market_title.text = "MERCADO LOCAL · PIEDRA"
+    market_title.text = "MERCADO LOCAL"
     market_title.add_theme_font_size_override("font_size", 16)
     market_column.add_child(market_title)
-    var buy_stone := _button("COMPRAR 5 · $10", Vector2.ZERO, Vector2(220, 48))
+    var buy_stone := _button("COMPRAR 5 SELECCIONADO", Vector2.ZERO, Vector2(220, 48))
     buy_stone.pressed.connect(func(): market_buy_requested.emit(selected_resource_id, 5))
     market_column.add_child(buy_stone)
-    var sell_stone := _button("VENDER 5 · $10", Vector2.ZERO, Vector2(220, 48))
+    var sell_stone := _button("VENDER 5 SELECCIONADO", Vector2.ZERO, Vector2(220, 48))
     sell_stone.pressed.connect(func(): market_sell_requested.emit(selected_resource_id, 5))
     market_column.add_child(sell_stone)
 
@@ -143,6 +143,8 @@ func _make_interface() -> void:
     factory_open.pressed.connect(func():
         factory_panel.visible = not factory_panel.visible
         os_panel.visible = false
+        family_panel.visible = false
+        market_panel.visible = false
     )
     root.add_child(factory_open)
 
@@ -173,6 +175,8 @@ func _make_interface() -> void:
     os_open.pressed.connect(func():
         os_panel.visible = not os_panel.visible
         factory_panel.visible = false
+        family_panel.visible = false
+        market_panel.visible = false
     )
     root.add_child(os_open)
 
@@ -209,8 +213,11 @@ func _make_interface() -> void:
     update_os.pressed.connect(func(): os_update_requested.emit())
     os_column.add_child(update_os)
 
+    material_selector.position = Vector2(18, 166)
+    root.add_child(material_selector)
+
     creative_tools = HBoxContainer.new()
-    creative_tools.position = Vector2(18, 166)
+    creative_tools.position = Vector2(168, 166)
     root.add_child(creative_tools)
     material_selector = OptionButton.new()
     material_selector.custom_minimum_size = Vector2(142, 48)
@@ -218,7 +225,6 @@ func _make_interface() -> void:
         material_selector.add_item(resource_id.capitalize())
     material_selector.select(1)
     material_selector.item_selected.connect(_on_material_selected)
-    creative_tools.add_child(material_selector)
     material_amount = SpinBox.new()
     material_amount.min_value = 1
     material_amount.max_value = 9999
