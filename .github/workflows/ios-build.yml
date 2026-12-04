@@ -63,7 +63,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p build/ios
-          godot --headless --path . --export-release "iOS" build/ios
+          godot --headless --path . --verbose --export-release "iOS" build/ios/MINEPOYAS
           PROJECT="$(find build/ios -maxdepth 3 -name '*.xcodeproj' -print -quit)"
           test -n "$PROJECT"
           SCHEME="$(xcodebuild -list -json -project "$PROJECT" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["project"]["schemes"][0])')"
