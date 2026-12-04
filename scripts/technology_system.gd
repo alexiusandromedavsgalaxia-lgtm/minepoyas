@@ -13,7 +13,11 @@ const OS_COMPONENTS := {
     "settings": {"label": "Ajustes", "cost": {"circuit": 1}},
     "app_store": {"label": "Tienda de aplicaciones", "cost": {"circuit": 2, "glass": 1}},
     "notifications": {"label": "Centro de notificaciones", "cost": {"circuit": 1}},
-    "file_manager": {"label": "Gestor de archivos", "cost": {"circuit": 1, "metal_parts": 1}}
+    "file_manager": {"label": "Gestor de archivos", "cost": {"circuit": 1, "metal_parts": 1}},
+    "browser": {"label": "Navegador", "cost": {"circuit": 2, "glass": 1}},
+    "app_grid": {"label": "Lanzador de aplicaciones", "cost": {"circuit": 1}},
+    "power_manager": {"label": "Gestor de energía", "cost": {"circuit": 1, "battery": 1}},
+    "accessibility": {"label": "Accesibilidad", "cost": {"circuit": 1}}
 }
 
 func configure(simulation: Node) -> void:
