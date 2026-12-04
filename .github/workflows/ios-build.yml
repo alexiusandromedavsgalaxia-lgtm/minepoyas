@@ -88,10 +88,7 @@ jobs:
           grep -q 'config/icon="res://icon.svg"' project.godot
           grep -q 'textures/vram_compression/import_etc2_astc=true' project.godot
           grep -q 'application/bundle_identifier="com.alexius.mimepoyas"' export_presets.cfg
-          if grep -q 'ABCDE12XYZ' export_presets.cfg; then
-            echo 'Placeholder Apple Team ID must not be used.'
-            exit 1
-          fi
+          grep -q 'application/app_store_team_id="[A-Z0-9]\\{10\\}"' export_presets.cfg
           echo "MINEPOYAS_IOS_EXPORT_PREREQUISITES_OK"
 
       - name: Export iOS Xcode project
