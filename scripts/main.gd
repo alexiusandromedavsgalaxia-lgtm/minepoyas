@@ -118,6 +118,9 @@ func _create_resource_deposits() -> void:
     _create_deposit(Vector3(-8, 0.6, -4), "wood", Color(0.36, 0.22, 0.11), 10)
     _create_deposit(Vector3(4, 0.6, -10), "sand", Color(0.78, 0.68, 0.43), 12)
     _create_deposit(Vector3(-10, 0.6, 8), "gypsum", Color(0.82, 0.80, 0.72), 5)
+    _create_deposit(Vector3(12, 0.6, -8), "metal", Color(0.35, 0.38, 0.42), 9)
+    _create_deposit(Vector3(-14, 0.6, -10), "silicon", Color(0.45, 0.58, 0.64), 7)
+    _create_deposit(Vector3(14, 0.6, 12), "copper", Color(0.72, 0.38, 0.20), 8)
 
 func _create_deposit(pos: Vector3, resource_id: String, tint: Color, amount: int) -> void:
     var body := StaticBody3D.new()
