@@ -52,23 +52,25 @@ jobs:
             exit 1
           fi
 
-      - name: Generate iOS Xcode project
+      - name: Generate signed iPad IPA with Godot
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         shell: bash
         run: |
           if [[ -z "$APPLE_TEAM_ID" ]]; then
-            echo "::warning::iOS export skipped: add APPLE_TEAM_ID and Apple signing credentials to repository Actions secrets."
-            exit 0
+            echo "::error::Missing APPLE_TEAM_ID. Add your 10-character Apple Developer Team ID to repository Actions secrets."
+            exit 1
           fi
           python3 -c 'from pathlib import Path; import os; p=Path("export_presets.cfg"); s=p.read_text(); s=s.replace("application/app_store_team_id=\"\"", "application/app_store_team_id=\"" + os.environ["APPLE_TEAM_ID"] + "\""); p.write_text(s)'
           mkdir -p build/ios
-          godot --headless --path . --export-release "iOS" build/ios/MINEPOYAS
+          godot --headless --path . --export-release "iOS" build/ios/MINEPOYAS.ipa
+          test -s build/ios/MINEPOYAS.ipa
+          file build/ios/MINEPOYAS.ipa
 
-      - name: Upload iOS export artifact
+      - name: Upload MINEPOYAS IPA
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: minepoyas-ios-export
-          path: build/ios/
-          if-no-files-found: ignore
+          name: MINEPOYAS-IPA
+          path: build/ios/MINEPOYAS.ipa
+          if-no-files-found: error
