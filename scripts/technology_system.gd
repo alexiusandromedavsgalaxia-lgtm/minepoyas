@@ -3,7 +3,7 @@ class_name TechnologySystem
 
 signal operating_system_created(project_name: String)
 
-var world_simulation: Node
+var world_simulation
 var projects: Array[Dictionary] = []
 var installed_devices: Array[Dictionary] = []
 var next_project_id := 1
