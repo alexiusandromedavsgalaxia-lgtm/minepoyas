@@ -39,7 +39,7 @@ func _mark_building_obstacles(grid: AStarGrid2D, start_id: Vector2i, end_id: Vec
         for x in range(center.x - 2, center.x + 3):
             for z in range(center.y - 2, center.y + 3):
                 var cell := Vector2i(x, z)
-                if grid.is_in_boundsv(cell) and cell != start_id and cell != end_id:
+                if grid.is_in_bounds(cell.x, cell.y) and cell != start_id and cell != end_id:
                     grid.set_point_solid(cell, true)
 
 func request_path(actor: Node3D, destination: Vector3, navigation_map: RID = RID()) -> PackedVector3Array:
