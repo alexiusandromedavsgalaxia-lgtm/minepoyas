@@ -15,7 +15,7 @@ Construcción, recursos, economía, empleo, empresas, fábricas, tecnología, fa
 - Construcción de bloques con coste de materiales en supervivencia.
 - Familias, casas físicas, habitantes autónomos y rutas A* sobre una cuadrícula compartida que evita edificios registrados.
 - Necesidades, edades y actividades de residentes, empleo, empresas y salarios.
-- Edificios físicos de fábrica, alimentación y ferretería. Las tiendas tienen existencias y precios; comprar cerca de ellas consume inventario real.
+- Edificios físicos de fábrica, alimentación, ferretería, colegio y parque. Las tiendas tienen existencias y precios; comprar cerca de ellas consume inventario real.
 - Red eléctrica con generadores, baterías, consumidores, prioridades y estados de suministro.
 - Red de transporte del pueblo con paradas, línea, tarifa y autobús visible en movimiento.
 - Cadenas industriales adicionales: cemento, acero, cable de cobre, plástico, panel solar, motor y autobús, además de las cadenas originales.
@@ -32,4 +32,4 @@ GitHub Actions usa un runner macOS. Para exportar un IPA instalable hacen falta 
 
 ## Estado real
 
-Esta ampliación añade sistemas jugables y sus conexiones principales, pero no equivale todavía a un simulador terminado ni a pruebas en un iPad físico. La navegación actual es A* en cuadrícula, el transporte es una primera línea automatizada, la electricidad usa balance de potencia y el diseñador OS genera un manifiesto de módulos, no ejecuta todavía un sistema operativo real. Quedan por desarrollar IA social y escolar más profunda, interiores y operaciones específicas de cada edificio, más líneas de transporte, redes eléctricas espaciales, interfaz de conexiones entre todos los sistemas y pruebas de rendimiento en hardware iPad.
+Esta ampliación añade sistemas jugables y sus conexiones principales, pero no equivale todavía a un simulador terminado ni a pruebas en un iPad físico. La navegación actual es A* en cuadrícula, el transporte es una primera línea automatizada, la electricidad usa balance de potencia y el diseñador OS genera un manifiesto de módulos, no ejecuta todavía un sistema operativo real. Quedan por desarrollar IA social y escolar más profunda, interiores y operaciones específicas de cada edificio, embarque de pasajeros y más líneas de transporte, redes eléctricas espaciales, interfaz de conexiones entre todos los sistemas y pruebas de rendimiento en hardware iPad.
