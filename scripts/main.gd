@@ -22,6 +22,7 @@ var active_company_id := -1
 var resource_nodes: Array[Dictionary] = []
 var resident_actors: Dictionary = {}
 var player_placed_nodes: Array[Node3D] = []
+var family_home_nodes: Dictionary = {}
 var creative_mode := true
 var selected_material := "stone"
 
@@ -186,24 +187,79 @@ func _sync_residents() -> void:
     for resident in population.residents:
         var resident_id := int(resident["id"])
         active_ids.append(resident_id)
+        var home_position := Vector3.ZERO
+        for family in population.families:
+            if int(family["id"]) == int(resident.get("family_id", 0)):
+                home_position = Vector3(family["home_position"])
+                break
         if not resident_actors.has(resident_id):
             var actor: CharacterBody3D = RESIDENT_SCENE.instantiate()
             world_root.add_child(actor)
-            actor.global_position = Vector3(randf_range(-3.0, 3.0), 2.0, randf_range(-3.0, 3.0))
+            actor.global_position = home_position + Vector3(randf_range(-2.0, 2.0), 1.6, randf_range(-2.0, 2.0))
             actor.call("setup", resident)
             resident_actors[resident_id] = actor
+        resident_actors[resident_id].call("set_wander_center", home_position)
         resident_actors[resident_id].call("set_activity", str(resident["activity"]))
     for resident_id in resident_actors.keys():
         if not active_ids.has(int(resident_id)):
             resident_actors[resident_id].queue_free()
             resident_actors.erase(resident_id)
 
+func _create_family_home(family_id: int, family_name: String, home_position: Vector3) -> void:
+    if family_home_nodes.has(family_id):
+        return
+    var home := StaticBody3D.new()
+    home.name = "FamilyHome_%s" % family_id
+    home.position = home_position
+    world_root.add_child(home)
+
+    var walls := MeshInstance3D.new()
+    var wall_mesh := BoxMesh.new()
+    wall_mesh.size = Vector3(4.0, 2.4, 4.0)
+    walls.mesh = wall_mesh
+    walls.position = Vector3(0, 1.2, 0)
+    var wall_material := StandardMaterial3D.new()
+    wall_material.albedo_color = Color(0.78, 0.70, 0.56)
+    walls.material_override = wall_material
+    home.add_child(walls)
+
+    var wall_collision := CollisionShape3D.new()
+    var wall_shape := BoxShape3D.new()
+    wall_shape.size = wall_mesh.size
+    wall_collision.shape = wall_shape
+    wall_collision.position = walls.position
+    home.add_child(wall_collision)
+
+    var roof := MeshInstance3D.new()
+    var roof_mesh := BoxMesh.new()
+    roof_mesh.size = Vector3(4.8, 0.35, 4.8)
+    roof.mesh = roof_mesh
+    roof.position = Vector3(0, 2.55, 0)
+    var roof_material := StandardMaterial3D.new()
+    roof_material.albedo_color = Color(0.38, 0.18, 0.14)
+    roof.material_override = roof_material
+    home.add_child(roof)
+
+    var sign := Label3D.new()
+    sign.text = "Casa " + family_name
+    sign.position = Vector3(0, 3.1, -2.3)
+    sign.font_size = 24
+    sign.outline_size = 5
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    home.add_child(sign)
+    family_home_nodes[family_id] = home
+
 func _on_new_day(_day_number: int) -> void:
     population.advance_day()
     factory_system.process_daily_payroll(population)
 
 func _on_family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String) -> void:
-    population.create_family(family_name, adult_one, adult_two, child_name)
+    var family_id := population.create_family(family_name, adult_one, adult_two, child_name)
+    for family in population.families:
+        if int(family["id"]) == family_id:
+            _create_family_home(family_id, family_name, Vector3(family["home_position"]))
+            break
+    _sync_residents()
     hud.show_message(population.get_population_summary())
 
 func _on_market_buy_requested(resource_id: String, amount: int) -> void:
@@ -425,6 +481,12 @@ func _on_load_requested() -> void:
         if is_instance_valid(resident_actors[resident_id]):
             resident_actors[resident_id].queue_free()
     resident_actors.clear()
+    for family_id in family_home_nodes:
+        if is_instance_valid(family_home_nodes[family_id]):
+            family_home_nodes[family_id].queue_free()
+    family_home_nodes.clear()
+    for family in population.families:
+        _create_family_home(int(family["id"]), str(family["surname"]), Vector3(family["home_position"]))
     _sync_residents()
     var saved_positions: Dictionary = data.get("resident_positions", {})
     for resident_id in saved_positions:
