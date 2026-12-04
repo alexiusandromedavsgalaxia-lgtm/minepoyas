@@ -16,6 +16,7 @@ func create_resident(first_name: String, age: int, role: String = "resident", fa
         "family_id": family_id,
         "name": first_name,
         "age": clampi(age, 0, 120),
+        "age_progress_days": 0,
         "role": role,
         "activity": _initial_activity(age, role),
         "workplace": "",
@@ -55,8 +56,11 @@ func advance_day() -> void:
     for index in range(residents.size()):
         var resident: Dictionary = residents[index]
         var age := int(resident["age"])
-        if age < 120:
-            resident["age"] = age + 1
+        resident["age_progress_days"] = int(resident.get("age_progress_days", 0)) + 1
+        if int(resident["age_progress_days"]) >= 365:
+            if age < 120:
+                resident["age"] = age + 1
+            resident["age_progress_days"] = 0
         var needs: Dictionary = resident["needs"]
         needs["hunger"] = maxf(0.0, float(needs["hunger"]) - 18.0)
         needs["energy"] = minf(100.0, float(needs["energy"]) + 12.0)
