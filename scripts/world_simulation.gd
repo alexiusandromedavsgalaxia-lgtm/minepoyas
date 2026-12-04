@@ -2,6 +2,7 @@ extends Node
 class_name WorldSimulation
 
 signal world_changed
+signal day_changed(day_number: int)
 signal notification_sent(message: String)
 
 enum GameMode { CREATIVE, SURVIVAL }
@@ -22,7 +23,7 @@ var market_prices: Dictionary = {
 var day_accumulator := 0.0
 
 func set_mode(new_mode: int) -> void:
-    mode = new_mode as GameMode
+    mode = GameMode.CREATIVE if new_mode == GameMode.CREATIVE else GameMode.SURVIVAL
     if mode == GameMode.SURVIVAL:
         player_money = 25.0
         inventory = {"wood": 0, "stone": 0, "sand": 0, "water": 0, "gypsum": 0, "metal": 0, "food": 0}
@@ -71,4 +72,5 @@ func _process(delta: float) -> void:
         world_hour -= 24.0
         world_day += 1
         notification_sent.emit("Ha comenzado el día %s." % world_day)
+        day_changed.emit(world_day)
         world_changed.emit()
