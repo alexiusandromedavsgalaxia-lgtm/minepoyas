@@ -5,6 +5,8 @@ const HUD_SCENE := preload("res://scenes/hud.tscn")
 const WORLD_SIMULATION_SCRIPT := preload("res://scripts/world_simulation.gd")
 const POPULATION_SYSTEM_SCRIPT := preload("res://scripts/population_system.gd")
 const SAVE_SYSTEM_SCRIPT := preload("res://scripts/save_system.gd")
+const FACTORY_SYSTEM_SCRIPT := preload("res://scripts/factory_system.gd")
+const TECHNOLOGY_SYSTEM_SCRIPT := preload("res://scripts/technology_system.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -12,6 +14,9 @@ var world_root: Node3D
 var simulation: Node
 var population: Node
 var save_system: Node
+var factory_system: Node
+var technology_system: Node
+var active_os_project_id := -1
 var resource_nodes: Array[Dictionary] = []
 var creative_mode := true
 var selected_material := "stone"
@@ -26,6 +31,14 @@ func _ready() -> void:
     save_system = SAVE_SYSTEM_SCRIPT.new()
     save_system.name = "SaveSystem"
     add_child(save_system)
+    factory_system = FACTORY_SYSTEM_SCRIPT.new()
+    factory_system.name = "FactorySystem"
+    add_child(factory_system)
+    factory_system.configure(simulation)
+    technology_system = TECHNOLOGY_SYSTEM_SCRIPT.new()
+    technology_system.name = "TechnologySystem"
+    add_child(technology_system)
+    technology_system.configure(simulation)
 
     _build_world()
     player = PLAYER_SCENE.instantiate()
@@ -49,6 +62,11 @@ func _ready() -> void:
     hud.market_sell_requested.connect(_on_market_sell_requested)
     hud.resource_selected.connect(_on_resource_selected)
     hud.creative_money_changed.connect(_on_creative_money_changed)
+    hud.production_requested.connect(_on_production_requested)
+    hud.os_create_requested.connect(_on_os_create_requested)
+    hud.os_component_requested.connect(_on_os_component_requested)
+    hud.os_compile_requested.connect(_on_os_compile_requested)
+    hud.os_update_requested.connect(_on_os_update_requested)
     _create_resource_deposits()
     _refresh_hud()
 
@@ -166,6 +184,35 @@ func _on_market_sell_requested(resource_id: String, amount: int) -> void:
     if simulation.transact(resource_id, amount, false):
         hud.show_message("Venta realizada: %s x%s." % [resource_id, amount])
 
+func _on_production_requested(recipe_id: String) -> void:
+    factory_system.produce(recipe_id)
+
+func _on_os_create_requested(project_name: String) -> void:
+    active_os_project_id = technology_system.create_project(project_name)
+    if active_os_project_id < 0:
+        hud.show_message("Escribe un nombre para el sistema operativo.")
+    else:
+        hud.show_message("Proyecto OS creado. Añade componentes.")
+
+func _on_os_component_requested(component_id: String) -> void:
+    if active_os_project_id < 0:
+        hud.show_message("Primero crea un proyecto OS.")
+        return
+    if technology_system.add_component(active_os_project_id, component_id):
+        hud.show_message("Componente añadido al diseño.")
+
+func _on_os_compile_requested() -> void:
+    if active_os_project_id < 0:
+        hud.show_message("Primero crea un proyecto OS.")
+        return
+    technology_system.compile_project(active_os_project_id)
+
+func _on_os_update_requested() -> void:
+    if active_os_project_id < 0 or not technology_system.update_project(active_os_project_id):
+        hud.show_message("No se pudo actualizar. Comprueba el proyecto y los circuitos.")
+    else:
+        hud.show_message("Actualización instalada.")
+
 func _on_mode_changed(is_creative: bool) -> void:
     creative_mode = is_creative
     simulation.set_mode(0 if creative_mode else 1)
@@ -240,7 +287,12 @@ func _on_save_requested() -> void:
         "population": population.residents,
         "families": population.families,
         "next_resident_id": population.next_resident_id,
-        "next_family_id": population.next_family_id
+        "next_family_id": population.next_family_id,
+        "companies": factory_system.companies,
+        "next_company_id": factory_system.next_company_id,
+        "technology_projects": technology_system.projects,
+        "next_project_id": technology_system.next_project_id,
+        "active_os_project_id": active_os_project_id
     }
     if save_system.save_world(data):
         hud.show_message("Mundo guardado en este dispositivo.")
@@ -261,6 +313,11 @@ func _on_load_requested() -> void:
     population.families = data.get("families", [])
     population.next_resident_id = int(data.get("next_resident_id", population.residents.size() + 1))
     population.next_family_id = int(data.get("next_family_id", population.families.size() + 1))
+    factory_system.companies = data.get("companies", [])
+    factory_system.next_company_id = int(data.get("next_company_id", factory_system.companies.size() + 1))
+    technology_system.projects = data.get("technology_projects", [])
+    technology_system.next_project_id = int(data.get("next_project_id", technology_system.projects.size() + 1))
+    active_os_project_id = int(data.get("active_os_project_id", -1))
     creative_mode = simulation.mode == 0
     hud.set_creative_tools_visible(creative_mode)
     simulation.world_changed.emit()
