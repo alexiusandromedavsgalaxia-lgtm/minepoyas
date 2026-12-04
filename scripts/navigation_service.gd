@@ -8,7 +8,7 @@ var path_cache: Dictionary = {}
 func request_path(actor: Node3D, destination: Vector3, navigation_map: RID = RID()) -> PackedVector3Array:
     var map := navigation_map
     if not map.is_valid():
-        map = get_world_3d().navigation_map if get_tree().current_scene != null and get_tree().current_scene is Node3D else RID()
+        map = actor.get_world_3d().navigation_map if is_instance_valid(actor) else RID()
     if not map.is_valid():
         route_failed.emit(actor)
         return PackedVector3Array()
