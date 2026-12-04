@@ -12,21 +12,38 @@ on:
 jobs:
   export-ios:
     runs-on: macos-15
+    timeout-minutes: 45
     env:
       GODOT_VERSION: 4.5.1
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Package complete source project
+        shell: bash
+        run: |
+          mkdir -p build/packages
+          git archive --format=zip --prefix=MINEPOYAS/ HEAD -o build/packages/MINEPOYAS-source.zip
+          test -s build/packages/MINEPOYAS-source.zip
+
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: MINEPOYAS-SOURCE
+          path: build/packages/MINEPOYAS-source.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Install Godot and export templates
         shell: bash
         run: |
-          curl -L "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_macos.universal.zip" -o /tmp/godot.zip
+          curl -fL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_macos.universal.zip" -o /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
-          APP="$(find /tmp/godot -maxdepth 2 -name 'Godot.app' -print -quit)"
+          APP="$(find /tmp/godot -maxdepth 3 -name 'Godot.app' -print -quit)"
+          test -n "$APP"
           ditto "$APP" /Applications/Godot.app
           sudo ln -sf /Applications/Godot.app/Contents/MacOS/Godot /usr/local/bin/godot
-          curl -L "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o /tmp/templates.tpz
+          curl -fL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o /tmp/templates.tpz
           mkdir -p /tmp/godot-templates
           unzip -q /tmp/templates.tpz -d /tmp/godot-templates
           mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
@@ -65,8 +82,11 @@ jobs:
           test -s icon.svg
           grep -q 'config/icon="res://icon.svg"' project.godot
           grep -q 'textures/vram_compression/import_etc2_astc=true' project.godot
-          grep -q 'application/app_store_team_id="[^"]\{10\}"' export_presets.cfg
           grep -q 'application/bundle_identifier="com.alexius.mimepoyas"' export_presets.cfg
+          if grep -q 'ABCDE12XYZ' export_presets.cfg; then
+            echo 'Placeholder Apple Team ID must not be used.'
+            exit 1
+          fi
           echo "MINEPOYAS_IOS_EXPORT_PREREQUISITES_OK"
 
       - name: Export iOS Xcode project
@@ -74,7 +94,7 @@ jobs:
         run: |
           mkdir -p build/ios
           godot --headless --path . --verbose --export-release "iOS" build/ios/MINEPOYAS
-          PROJECT="$(find build/ios -maxdepth 3 -name '*.xcodeproj' -print -quit)"
+          PROJECT="$(find build/ios -maxdepth 4 -name '*.xcodeproj' -print -quit)"
           test -n "$PROJECT"
           SCHEME="$(xcodebuild -list -json -project "$PROJECT" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["project"]["schemes"][0])')"
           xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release -sdk iphoneos -derivedDataPath build/derived CODE_SIGNING_ALLOWED=NO
@@ -82,13 +102,14 @@ jobs:
           test -n "$APP"
           mkdir -p build/ipa/Payload
           cp -R "$APP" build/ipa/Payload/
-          (cd build/ipa && /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload ../MINEPOYAS.ipa)
-          test -s build/MINEPOYAS.ipa
-          file build/MINEPOYAS.ipa
+          (cd build/ipa && /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload ../MINEPOYAS-unsigned.ipa)
+          test -s build/MINEPOYAS-unsigned.ipa
+          file build/MINEPOYAS-unsigned.ipa
 
-      - name: Upload MINEPOYAS IPA
+      - name: Upload unsigned iOS build
         uses: actions/upload-artifact@v4
         with:
-          name: MINEPOYAS-IPA
-          path: build/MINEPOYAS.ipa
+          name: MINEPOYAS-iOS-unsigned
+          path: build/MINEPOYAS-unsigned.ipa
           if-no-files-found: error
+          retention-days: 30
