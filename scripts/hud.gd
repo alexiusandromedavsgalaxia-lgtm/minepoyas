@@ -153,7 +153,7 @@ func _make_interface() -> void:
 
     factory_panel = PanelContainer.new()
     factory_panel.position = Vector2(196, 340)
-    factory_panel.custom_minimum_size = Vector2(270, 230)
+    factory_panel.custom_minimum_size = Vector2(280, 290)
     factory_panel.visible = false
     root.add_child(factory_panel)
     var factory_column := VBoxContainer.new()
@@ -357,6 +357,7 @@ func _button(label_text: String, pos: Vector2, dimensions: Vector2) -> Button:
     button.text = label_text
     button.position = pos
     button.size = dimensions
+    button.custom_minimum_size = dimensions
     button.add_theme_font_size_override("font_size", 16)
     button.focus_mode = Control.FOCUS_NONE
     return button
