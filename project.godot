@@ -21,7 +21,6 @@ BuildingServices="*res://scripts/building_services.gd"
 IndustrialExpansion="*res://scripts/industrial_expansion.gd"
 OSStudio="*res://scripts/os_studio.gd"
 NavigationService="*res://scripts/navigation_service.gd"
-ChunkWorld="*res://scripts/chunk_world.gd"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
