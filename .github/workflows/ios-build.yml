@@ -42,16 +42,26 @@ jobs:
             exit 1
           fi
 
+      - name: Smoke test game scene
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-runtime.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ERROR:' /tmp/godot-runtime.log; then
+            echo 'Godot reported runtime errors while starting the game.'
+            exit 1
+          fi
+
       - name: Generate iOS Xcode project
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         shell: bash
         run: |
-          if [[ -n "$APPLE_TEAM_ID" ]]; then
-            python3 -c 'from pathlib import Path; import os; p=Path("export_presets.cfg"); s=p.read_text(); s=s.replace("application/app_store_team_id=\"\"", "application/app_store_team_id=\"" + os.environ["APPLE_TEAM_ID"] + "\""); p.write_text(s)'
-          else
-            echo "::warning::No APPLE_TEAM_ID: attempting an unsigned Xcode project export only."
+          if [[ -z "$APPLE_TEAM_ID" ]]; then
+            echo "::warning::iOS export skipped: add APPLE_TEAM_ID and Apple signing credentials to repository Actions secrets."
+            exit 0
           fi
+          python3 -c 'from pathlib import Path; import os; p=Path("export_presets.cfg"); s=p.read_text(); s=s.replace("application/app_store_team_id=\"\"", "application/app_store_team_id=\"" + os.environ["APPLE_TEAM_ID"] + "\""); p.write_text(s)'
           mkdir -p build/ios
           godot --headless --path . --export-release "iOS" build/ios/MINEPOYAS
 
