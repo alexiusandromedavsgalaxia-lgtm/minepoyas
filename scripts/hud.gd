@@ -380,7 +380,7 @@ func show_message(value: String) -> void:
 
 func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
-        if event.pressed and event.position.x < get_viewport().size.x * 0.42 and event.position.y > get_viewport().size.y * 0.68:
+        if event.pressed and event.position.x < get_viewport().size.x * 0.20 and event.position.y > get_viewport().size.y * 0.68:
             joystick_touch = event.index
             _update_joystick(event.position)
         elif not event.pressed and event.index == joystick_touch:
