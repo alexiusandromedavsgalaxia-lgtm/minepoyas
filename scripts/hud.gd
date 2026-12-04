@@ -8,6 +8,8 @@ signal creative_add_requested
 signal save_requested
 signal load_requested
 signal family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String)
+signal market_buy_requested(resource_id: String, amount: int)
+signal market_sell_requested(resource_id: String, amount: int)
 
 var status_label: Label
 var message_label: Label
@@ -22,6 +24,7 @@ var family_name_input: LineEdit
 var adult_one_input: LineEdit
 var adult_two_input: LineEdit
 var child_input: LineEdit
+var market_panel: PanelContainer
 
 func _ready() -> void:
     _make_interface()
@@ -85,6 +88,28 @@ func _make_interface() -> void:
     var create_family_button := _button("AÑADIR AL MUNDO", Vector2.ZERO, Vector2(230, 48))
     create_family_button.pressed.connect(_submit_family)
     family_form.add_child(create_family_button)
+
+    var market_open := _button("MERCADO", Vector2(18, 286), Vector2(166, 50))
+    market_open.pressed.connect(func(): market_panel.visible = not market_panel.visible)
+    root.add_child(market_open)
+
+    market_panel = PanelContainer.new()
+    market_panel.position = Vector2(196, 286)
+    market_panel.custom_minimum_size = Vector2(260, 170)
+    market_panel.visible = false
+    root.add_child(market_panel)
+    var market_column := VBoxContainer.new()
+    market_panel.add_child(market_column)
+    var market_title := Label.new()
+    market_title.text = "MERCADO LOCAL · PIEDRA"
+    market_title.add_theme_font_size_override("font_size", 16)
+    market_column.add_child(market_title)
+    var buy_stone := _button("COMPRAR 5 · $10", Vector2.ZERO, Vector2(220, 48))
+    buy_stone.pressed.connect(func(): market_buy_requested.emit("stone", 5))
+    market_column.add_child(buy_stone)
+    var sell_stone := _button("VENDER 5 · $10", Vector2.ZERO, Vector2(220, 48))
+    sell_stone.pressed.connect(func(): market_sell_requested.emit("stone", 5))
+    market_column.add_child(sell_stone)
 
     creative_tools = HBoxContainer.new()
     creative_tools.position = Vector2(18, 166)
