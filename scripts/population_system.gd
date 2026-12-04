@@ -34,7 +34,7 @@ func create_family(family_name: String, adult_one: String, adult_two: String, ch
     families.append({
         "id": family_id,
         "surname": family_name,
-        "home_position": Vector3.ZERO,
+        "home_position": Vector3(randf_range(-22.0, 22.0), 0.5, randf_range(-22.0, 22.0)),
         "members": []
     })
     var first_id := create_resident(adult_one, 34, "adult", family_id)
