@@ -41,6 +41,7 @@ func tick(delta_hours: float) -> void:
         supply += discharge
         deficit = maxf(0.0, demand - supply)
     var remaining := supply
+    var served := 0.0
     for id in ids:
         var need := float(consumers[id].demand)
         var is_powered := remaining >= need
@@ -49,4 +50,13 @@ func tick(delta_hours: float) -> void:
         powered[id] = is_powered
         if is_powered:
             remaining -= need
-    grid_updated.emit(supply, demand, demand - remaining)
+            served += need
+    for battery_id in batteries:
+        var battery: Dictionary = batteries[battery_id]
+        var room := maxf(0.0, float(battery.capacity) - float(battery.charge))
+        var charge_rate := minf(room / maxf(delta_hours, 0.001), float(battery.output))
+        var charging := minf(maxf(0.0, remaining), charge_rate)
+        battery.charge = minf(float(battery.capacity), float(battery.charge) + charging * delta_hours)
+        batteries[battery_id] = battery
+        remaining -= charging
+    grid_updated.emit(supply, demand, served)
