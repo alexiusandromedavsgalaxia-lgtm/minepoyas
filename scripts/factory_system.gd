@@ -99,6 +99,45 @@ func create_company(company_name: String, starting_capital: float = 500.0) -> in
     world_simulation.world_changed.emit()
     return company_id
 
+func hire_worker(company_id: int, resident_id: int, daily_wage: float = 15.0) -> bool:
+    if daily_wage <= 0.0:
+        return false
+    var company_index := -1
+    for index in range(companies.size()):
+        if int(companies[index]["id"]) == company_id:
+            company_index = index
+            break
+    if company_index < 0:
+        return false
+    var employees: Array = companies[company_index]["employees"]
+    for employee in employees:
+        if int(employee["resident_id"]) == resident_id:
+            return false
+    employees.append({"resident_id": resident_id, "daily_wage": daily_wage})
+    companies[company_index]["employees"] = employees
+    return true
+
+func process_daily_payroll(population_system: Node) -> void:
+    for company_index in range(companies.size()):
+        var company: Dictionary = companies[company_index]
+        if not bool(company.get("active", true)):
+            continue
+        var employees: Array = company.get("employees", [])
+        for employee in employees:
+            var wage := float(employee["daily_wage"])
+            if float(company["capital"]) < wage:
+                company["active"] = false
+                world_simulation.notification_sent.emit("La empresa %s ha suspendido actividad por falta de fondos." % company["name"])
+                break
+            for resident_index in range(population_system.residents.size()):
+                var resident: Dictionary = population_system.residents[resident_index]
+                if int(resident["id"]) == int(employee["resident_id"]):
+                    resident["money"] = float(resident.get("money", 0.0)) + wage
+                    population_system.residents[resident_index] = resident
+                    company["capital"] = float(company["capital"]) - wage
+                    break
+        companies[company_index] = company
+
 func sell_product(resource_id: String, quantity: int) -> bool:
     if world_simulation == null:
         return false
