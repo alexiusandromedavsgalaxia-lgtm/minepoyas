@@ -1,0 +1,40 @@
+name: iOS export (macOS runner)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  export-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot
+        run: |
+          brew install --cask godot
+          godot --version
+
+      - name: Install matching export templates
+        shell: bash
+        run: |
+          GODOT_VERSION="$(godot --version | sed 's/\.stable\.official.*//')"
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          curl -L "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o /tmp/templates.tpz
+          mkdir -p /tmp/godot-templates
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp -R /tmp/godot-templates/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable/"
+
+      - name: Validate project
+        run: godot --headless --path . --editor --quit
+
+      - name: Generate iOS Xcode project
+        run: |
+          mkdir -p build/ios
+          godot --headless --path . --export-release "iOS" build/ios/MINEPOYAS.ipa
+
+      - name: Upload Xcode project
+        uses: actions/upload-artifact@v4
+        with:
+          name: minepoyas-ios-xcode-project
+          path: build/ios/
