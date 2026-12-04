@@ -11,6 +11,8 @@ var wander_center := Vector3.ZERO
 var wander_radius := 18.0
 var wait_time := 0.0
 var name_tag: Label3D
+var waypoints := PackedVector3Array()
+var waypoint_index := 0
 
 func _ready() -> void:
     name_tag = $NameTag
@@ -68,14 +70,20 @@ func _choose_destination() -> void:
         0.0,
         randf_range(-wander_radius, wander_radius)
     )
+    if is_instance_valid(NavigationService):
+        waypoints = NavigationService.find_path_grid(global_position, destination)
+        waypoint_index = 0
     wait_time = randf_range(0.5, 2.5)
 
 func _physics_process(delta: float) -> void:
     if wait_time > 0.0:
         wait_time -= delta
-    var offset := destination - global_position
+    while waypoint_index < waypoints.size() and Vector2(global_position.x, global_position.z).distance_to(Vector2(waypoints[waypoint_index].x, waypoints[waypoint_index].z)) < 0.9:
+        waypoint_index += 1
+    var target := waypoints[waypoint_index] if waypoint_index < waypoints.size() else destination
+    var offset := target - global_position
     offset.y = 0.0
-    if offset.length() < 0.8:
+    if offset.length() < 0.9:
         if wait_time <= 0.0:
             _choose_destination()
         velocity.x = move_toward(velocity.x, 0.0, walk_speed * delta * 3.0)
