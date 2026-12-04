@@ -1,18 +1,49 @@
 extends Node
-## Shared navigation helpers for autonomous residents.
+## A* resident routing over a shared town grid, with optional baked navigation-map support.
 signal route_requested(actor: Node, destination: Vector3)
 signal route_failed(actor: Node)
 
+const CELL_SIZE := 2.0
+const GRID_RADIUS := 64
 var path_cache: Dictionary = {}
 
+func find_path_grid(start: Vector3, destination: Vector3) -> PackedVector3Array:
+    var grid := AStarGrid2D.new()
+    grid.region = Rect2i(-GRID_RADIUS, -GRID_RADIUS, GRID_RADIUS * 2 + 1, GRID_RADIUS * 2 + 1)
+    grid.cell_size = Vector2(CELL_SIZE, CELL_SIZE)
+    grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_AT_LEAST_ONE_WALKABLE
+    grid.update()
+    var start_id := Vector2i(roundi(start.x / CELL_SIZE), roundi(start.z / CELL_SIZE))
+    var end_id := Vector2i(roundi(destination.x / CELL_SIZE), roundi(destination.z / CELL_SIZE))
+    start_id.x = clampi(start_id.x, -GRID_RADIUS, GRID_RADIUS)
+    start_id.y = clampi(start_id.y, -GRID_RADIUS, GRID_RADIUS)
+    end_id.x = clampi(end_id.x, -GRID_RADIUS, GRID_RADIUS)
+    end_id.y = clampi(end_id.y, -GRID_RADIUS, GRID_RADIUS)
+    _mark_building_obstacles(grid, start_id, end_id)
+    var ids := grid.get_id_path(start_id, end_id, true)
+    var result := PackedVector3Array()
+    for id in ids:
+        var point := Vector3(id.x * CELL_SIZE, 0.0, id.y * CELL_SIZE)
+        var terrain := get_tree().get_first_node_in_group("procedural_terrain")
+        if is_instance_valid(terrain):
+            point.y = float(terrain.call("height_at", point.x, point.z))
+        result.append(point)
+    return result
+
+func _mark_building_obstacles(grid: AStarGrid2D, start_id: Vector2i, end_id: Vector2i) -> void:
+    if not is_instance_valid(BuildingServices):
+        return
+    for building_id in BuildingServices.buildings:
+        var p: Vector3 = BuildingServices.buildings[building_id].position
+        var center := Vector2i(roundi(p.x / CELL_SIZE), roundi(p.z / CELL_SIZE))
+        for x in range(center.x - 2, center.x + 3):
+            for z in range(center.y - 2, center.y + 3):
+                var cell := Vector2i(x, z)
+                if grid.is_in_boundsv(cell) and cell != start_id and cell != end_id:
+                    grid.set_point_solid(cell, true)
+
 func request_path(actor: Node3D, destination: Vector3, navigation_map: RID = RID()) -> PackedVector3Array:
-    var map := navigation_map
-    if not map.is_valid():
-        map = actor.get_world_3d().navigation_map if is_instance_valid(actor) else RID()
-    if not map.is_valid():
-        route_failed.emit(actor)
-        return PackedVector3Array()
-    var path := NavigationServer3D.map_get_path(map, actor.global_position, destination, true)
+    var path := find_path_grid(actor.global_position, destination)
     if path.is_empty():
         route_failed.emit(actor)
     else:
