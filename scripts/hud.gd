@@ -175,7 +175,7 @@ func _make_interface() -> void:
     factory_column.add_child(produce_button)
     company_name_input = _line_input("Nombre de la empresa")
     factory_column.add_child(company_name_input)
-    var create_company_button := _button("FUNDAR EMPRESA · $500", Vector2.ZERO, Vector2(240, 44))
+    var create_company_button := _button("FUNDAR EMPRESA · $100", Vector2.ZERO, Vector2(240, 44))
     create_company_button.pressed.connect(func(): company_create_requested.emit(company_name_input.text))
     factory_column.add_child(create_company_button)
     var hire_button := _button("CONTRATAR ADULTO", Vector2.ZERO, Vector2(240, 44))
