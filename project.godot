@@ -14,6 +14,15 @@ window/size/window_height_override=885
 window/stretch/mode="canvas_items"
 window/handheld/orientation=0
 
+[autoload]
+ElectricityGrid="*res://scripts/electricity_grid.gd"
+TransitNetwork="*res://scripts/transit_network.gd"
+BuildingServices="*res://scripts/building_services.gd"
+IndustrialExpansion="*res://scripts/industrial_expansion.gd"
+OSStudio="*res://scripts/os_studio.gd"
+NavigationService="*res://scripts/navigation_service.gd"
+ChunkWorld="*res://scripts/chunk_world.gd"
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
