@@ -47,11 +47,11 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         shell: bash
         run: |
-          if [[ -z "$APPLE_TEAM_ID" ]]; then
-            echo "::warning::Add APPLE_TEAM_ID in repository Actions secrets to enable the iOS Xcode export."
-            exit 0
+          if [[ -n "$APPLE_TEAM_ID" ]]; then
+            python3 -c 'from pathlib import Path; import os; p=Path("export_presets.cfg"); s=p.read_text(); s=s.replace("application/app_store_team_id=\"\"", "application/app_store_team_id=\"" + os.environ["APPLE_TEAM_ID"] + "\""); p.write_text(s)'
+          else
+            echo "::warning::No APPLE_TEAM_ID: attempting an unsigned Xcode project export only."
           fi
-          python3 -c 'from pathlib import Path; import os; p=Path("export_presets.cfg"); s=p.read_text(); s=s.replace("application/app_store_team_id=\"\"", "application/app_store_team_id=\"" + os.environ["APPLE_TEAM_ID"] + "\""); p.write_text(s)'
           mkdir -p build/ios
           godot --headless --path . --export-release "iOS" build/ios/MINEPOYAS
 
