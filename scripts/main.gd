@@ -7,6 +7,7 @@ const POPULATION_SYSTEM_SCRIPT := preload("res://scripts/population_system.gd")
 const SAVE_SYSTEM_SCRIPT := preload("res://scripts/save_system.gd")
 const FACTORY_SYSTEM_SCRIPT := preload("res://scripts/factory_system.gd")
 const TECHNOLOGY_SYSTEM_SCRIPT := preload("res://scripts/technology_system.gd")
+const RESIDENT_SCENE := preload("res://scenes/resident_actor.tscn")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -19,6 +20,7 @@ var technology_system: Node
 var active_os_project_id := -1
 var active_company_id := -1
 var resource_nodes: Array[Dictionary] = []
+var resident_actors: Dictionary = {}
 var creative_mode := true
 var selected_material := "stone"
 
@@ -40,6 +42,7 @@ func _ready() -> void:
     technology_system.name = "TechnologySystem"
     add_child(technology_system)
     technology_system.configure(simulation)
+    population.population_changed.connect(_sync_residents)
 
     _build_world()
     player = PLAYER_SCENE.instantiate()
@@ -174,6 +177,23 @@ func _get_look_target() -> Dictionary:
     var query := PhysicsRayQueryParameters3D.create(origin, end)
     query.exclude = [player.get_rid()]
     return get_world_3d().direct_space_state.intersect_ray(query)
+
+func _sync_residents() -> void:
+    var active_ids: Array[int] = []
+    for resident in population.residents:
+        var resident_id := int(resident["id"])
+        active_ids.append(resident_id)
+        if not resident_actors.has(resident_id):
+            var actor: CharacterBody3D = RESIDENT_SCENE.instantiate()
+            world_root.add_child(actor)
+            actor.global_position = Vector3(randf_range(-3.0, 3.0), 2.0, randf_range(-3.0, 3.0))
+            actor.setup(resident)
+            resident_actors[resident_id] = actor
+        resident_actors[resident_id].set_activity(str(resident["activity"]))
+    for resident_id in resident_actors.keys():
+        if not active_ids.has(int(resident_id)):
+            resident_actors[resident_id].queue_free()
+            resident_actors.erase(resident_id)
 
 func _on_new_day(_day_number: int) -> void:
     population.advance_day()
@@ -350,6 +370,7 @@ func _on_load_requested() -> void:
     technology_system.next_project_id = int(data.get("next_project_id", technology_system.projects.size() + 1))
     active_os_project_id = int(data.get("active_os_project_id", -1))
     active_company_id = int(data.get("active_company_id", -1))
+    _sync_residents()
     creative_mode = simulation.mode == 0
     hud.set_creative_tools_visible(creative_mode)
     simulation.world_changed.emit()
