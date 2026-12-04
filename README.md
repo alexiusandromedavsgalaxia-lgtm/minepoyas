@@ -1,27 +1,32 @@
 # MINEPOYAS
 
-Un mundo sandbox 3D para iPad, desarrollado con Godot 4 y GDScript.
+Sandbox 3D de mundo compartido, concebido para iPad y desarrollado con Godot 4 / GDScript.
 
 ## Visión
-Un único mundo persistente donde construcción, recursos, economía, empleo, fabricación, tecnología, familias y vida cotidiana comparten estado y se influyen mutuamente.
+Un solo universo simulado. Construcción, recursos, economía, empleo, empresas, fábricas, tecnología, familias y habitantes comparten datos y se afectan entre sí. No son minijuegos separados.
 
-## Modos
-- **Creativo:** herramientas de configuración, dinero inicial configurable y catálogo de materiales.
-- **Supervivencia:** empezar desde cero, reunir recursos, trabajar, producir y construir progresivamente.
+## Base implementada
+- Proyecto Godot 4 con viewport 4:3 y orientación horizontal.
+- Escena 3D, terreno inicial, iluminación y personaje.
+- Controles táctiles: joystick, giro de cámara y botones grandes.
+- Modos creativo y supervivencia.
+- Inventario común, depósitos finitos y recolección de recursos.
+- Construcción de bloques con coste de materiales en supervivencia.
+- Panel creativo para añadir recursos y ajustar el dinero.
+- Mercado con compra y venta conectadas al inventario y al dinero.
+- Creación de familias con nombres, adultos y menores.
+- Casas físicas y habitantes 3D que se desplazan por el mundo.
+- Necesidades, edades y actividades de los habitantes.
+- Empresas, contratación y salarios diarios.
+- Cadenas de fabricación temporizadas para tablones, vidrio, piezas, circuitos, baterías y teléfonos.
+- Diseñador inicial de proyectos de sistema operativo con componentes que consumen recursos.
+- Guardado local de inventario, dinero, tiempo, familias, habitantes, depósitos, bloques, empresas, proyectos y trabajos de fábrica.
 
-## Sistemas previstos
-- Mundo 3D por bloques y construcción táctil.
-- Recursos, extracción, transformación y cadenas de producción.
-- Economía personal, empleos, empresas y comercio.
-- Población autónoma, familias, educación y trabajos.
-- Industria tecnológica: fabricación de dispositivos y sistema operativo visual configurable.
-- Guardado de mundo y simulación persistente.
+## Abrir el proyecto
+Abrir la carpeta en Godot 4.5.1 o posterior.
 
-## Estado actual
-Primera base técnica: escena 3D, personaje, controles táctiles, HUD, selección de modo y prototipo inicial de construcción/recursos. No es todavía el juego completo.
+## Compilación iPad
+El workflow ios-build.yml ejecuta la validación en un runner macOS de GitHub y prepara la exportación iOS. Para producir una compilación firmada e instalable se necesita configurar la identidad de equipo, certificado y perfil de aprovisionamiento de Apple en el entorno de Actions.
 
-## Abrir
-Abrir esta carpeta con Godot 4.5 o posterior. El renderizador Compatibility está seleccionado para priorizar compatibilidad móvil.
-
-## iPad
-El proyecto se diseña para pantalla táctil y orientación horizontal. La exportación iOS se automatizará con GitHub Actions en un runner macOS. Para instalar una compilación firmada en un dispositivo será necesaria la configuración de firma de Apple correspondiente.
+## Estado
+Es una primera versión jugable de sistemas base, no el juego completo. Faltan, entre otras cosas, terreno procedural por chunks, navegación avanzada de habitantes, edificios funcionales, tiendas, transporte, electricidad, más cadenas industriales, diseñador OS visual más profundo, pruebas reales en iPad y distribución.
