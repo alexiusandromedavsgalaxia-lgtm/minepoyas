@@ -42,7 +42,9 @@ func _ready() -> void:
     hud.save_requested.connect(_on_save_requested)
     hud.load_requested.connect(_on_load_requested)
     simulation.world_changed.connect(_refresh_hud)
+    simulation.day_changed.connect(_on_new_day)
     simulation.notification_sent.connect(hud.show_message)
+    hud.family_create_requested.connect(_on_family_create_requested)
     _create_resource_deposits()
     _refresh_hud()
 
@@ -145,6 +147,13 @@ func _get_look_target() -> Dictionary:
     query.exclude = [player.get_rid()]
     return get_world_3d().direct_space_state.intersect_ray(query)
 
+func _on_new_day(_day_number: int) -> void:
+    population.advance_day()
+
+func _on_family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String) -> void:
+    population.create_family(family_name, adult_one, adult_two, child_name)
+    hud.show_message(population.get_population_summary())
+
 func _on_mode_changed(is_creative: bool) -> void:
     creative_mode = is_creative
     simulation.set_mode(0 if creative_mode else 1)
@@ -208,7 +217,10 @@ func _on_save_requested() -> void:
         "inventory": simulation.inventory,
         "day": simulation.world_day,
         "hour": simulation.world_hour,
-        "population": population.residents
+        "population": population.residents,
+        "families": population.families,
+        "next_resident_id": population.next_resident_id,
+        "next_family_id": population.next_family_id
     }
     if save_system.save_world(data):
         hud.show_message("Mundo guardado en este dispositivo.")
@@ -226,6 +238,9 @@ func _on_load_requested() -> void:
     simulation.world_day = int(data.get("day", 1))
     simulation.world_hour = float(data.get("hour", 8.0))
     population.residents = data.get("population", [])
+    population.families = data.get("families", [])
+    population.next_resident_id = int(data.get("next_resident_id", population.residents.size() + 1))
+    population.next_family_id = int(data.get("next_family_id", population.families.size() + 1))
     creative_mode = simulation.mode == 0
     hud.set_creative_tools_visible(creative_mode)
     simulation.world_changed.emit()
