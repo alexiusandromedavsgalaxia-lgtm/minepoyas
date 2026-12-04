@@ -402,4 +402,4 @@ func _update_joystick(pos: Vector2) -> void:
 func _send_move() -> void:
     var player := get_parent().get_node_or_null("Player")
     if player and player.has_method("set_move_vector"):
-        player.set_move_vector(joystick_value)
+        player.call("set_move_vector", joystick_value)
