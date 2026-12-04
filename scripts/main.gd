@@ -17,6 +17,7 @@ var save_system: Node
 var factory_system: Node
 var technology_system: Node
 var active_os_project_id := -1
+var active_company_id := -1
 var resource_nodes: Array[Dictionary] = []
 var creative_mode := true
 var selected_material := "stone"
@@ -63,6 +64,8 @@ func _ready() -> void:
     hud.resource_selected.connect(_on_resource_selected)
     hud.creative_money_changed.connect(_on_creative_money_changed)
     hud.production_requested.connect(_on_production_requested)
+    hud.company_create_requested.connect(_on_company_create_requested)
+    hud.hire_worker_requested.connect(_on_hire_worker_requested)
     hud.os_create_requested.connect(_on_os_create_requested)
     hud.os_component_requested.connect(_on_os_component_requested)
     hud.os_compile_requested.connect(_on_os_compile_requested)
@@ -174,6 +177,7 @@ func _get_look_target() -> Dictionary:
 
 func _on_new_day(_day_number: int) -> void:
     population.advance_day()
+    factory_system.process_daily_payroll(population)
 
 func _on_family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String) -> void:
     population.create_family(family_name, adult_one, adult_two, child_name)
@@ -186,6 +190,29 @@ func _on_market_buy_requested(resource_id: String, amount: int) -> void:
 func _on_market_sell_requested(resource_id: String, amount: int) -> void:
     if simulation.transact(resource_id, amount, false):
         hud.show_message("Venta realizada: %s x%s." % [resource_id, amount])
+
+
+func _on_company_create_requested(company_name: String) -> void:
+    if company_name.strip_edges().is_empty():
+        hud.show_message("Ponle un nombre a la empresa.")
+        return
+    active_company_id = factory_system.create_company(company_name.strip_edges(), 500.0)
+    if active_company_id < 0:
+        hud.show_message("Necesitas $500 para fundar una empresa.")
+    else:
+        hud.show_message("Empresa creada. Ya puedes contratar personal.")
+        _refresh_hud()
+
+func _on_hire_worker_requested() -> void:
+    if active_company_id < 0:
+        hud.show_message("Primero funda una empresa.")
+        return
+    for resident in population.residents:
+        if int(resident["age"]) >= 18:
+            if factory_system.hire_worker(active_company_id, int(resident["id"])):
+                hud.show_message("%s ha sido contratado. Salario: $15/día." % resident["name"])
+                return
+    hud.show_message("No hay adultos disponibles para contratar.")
 
 func _on_production_requested(recipe_id: String) -> void:
     factory_system.produce(recipe_id)
@@ -295,7 +322,8 @@ func _on_save_requested() -> void:
         "next_company_id": factory_system.next_company_id,
         "technology_projects": technology_system.projects,
         "next_project_id": technology_system.next_project_id,
-        "active_os_project_id": active_os_project_id
+        "active_os_project_id": active_os_project_id,
+        "active_company_id": active_company_id
     }
     if save_system.save_world(data):
         hud.show_message("Mundo guardado en este dispositivo.")
@@ -321,6 +349,7 @@ func _on_load_requested() -> void:
     technology_system.projects = data.get("technology_projects", [])
     technology_system.next_project_id = int(data.get("next_project_id", technology_system.projects.size() + 1))
     active_os_project_id = int(data.get("active_os_project_id", -1))
+    active_company_id = int(data.get("active_company_id", -1))
     creative_mode = simulation.mode == 0
     hud.set_creative_tools_visible(creative_mode)
     simulation.world_changed.emit()
