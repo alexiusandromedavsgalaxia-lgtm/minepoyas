@@ -27,6 +27,7 @@ var creative_mode := true
 var selected_material := "stone"
 var bus_actor: Node3D
 var bus_progress := 0.0
+var active_visual_os_id := ""
 
 func _ready() -> void:
     simulation = WORLD_SIMULATION_SCRIPT.new()
@@ -237,6 +238,11 @@ func _create_resource_deposits() -> void:
     _create_deposit(Vector3(12, 0.6, -8), "metal", Color(0.35, 0.38, 0.42), 9)
     _create_deposit(Vector3(-14, 0.6, -10), "silicon", Color(0.45, 0.58, 0.64), 7)
     _create_deposit(Vector3(14, 0.6, 12), "copper", Color(0.72, 0.38, 0.20), 8)
+    _create_deposit(Vector3(-18, 0.6, 12), "limestone", Color(0.72, 0.70, 0.60), 14)
+    _create_deposit(Vector3(18, 0.6, -16), "coal", Color(0.16, 0.17, 0.19), 12)
+    _create_deposit(Vector3(-20, 0.6, -18), "iron_ore", Color(0.48, 0.35, 0.28), 12)
+    _create_deposit(Vector3(22, 0.6, 18), "copper_ore", Color(0.72, 0.38, 0.20), 10)
+    _create_deposit(Vector3(24, 0.6, -22), "oil", Color(0.12, 0.13, 0.16), 8)
 
 func _create_deposit(pos: Vector3, resource_id: String, tint: Color, amount: int) -> void:
     var body := StaticBody3D.new()
@@ -375,6 +381,25 @@ func _on_family_create_requested(family_name: String, adult_one: String, adult_t
     hud.show_message(population.get_population_summary())
 
 func _on_market_buy_requested(resource_id: String, amount: int) -> void:
+    var nearest_shop := ""
+    var nearest_distance := 999999.0
+    for shop_id in BuildingServices.buildings:
+        var building: Dictionary = BuildingServices.buildings[shop_id]
+        if building.kind != "shop":
+            continue
+        var distance: float = player.global_position.distance_to(building.position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest_shop = str(shop_id)
+    if nearest_shop != "" and nearest_distance <= 18.0 and BuildingServices.shop_stock.get(nearest_shop, {}).has(resource_id):
+        var wallet := {"money": simulation.player_money}
+        if BuildingServices.buy(nearest_shop, resource_id, amount, wallet, simulation.inventory):
+            simulation.player_money = float(wallet.money)
+            simulation.world_changed.emit()
+            hud.show_message("Compra local en %s: %s x%s." % [nearest_shop, resource_id, amount])
+        else:
+            hud.show_message("La tienda no tiene existencias o te falta dinero.")
+        return
     if simulation.transact(resource_id, amount, true):
         hud.show_message("Compra realizada: %s x%s." % [resource_id, amount])
 
@@ -409,13 +434,21 @@ func _on_production_requested(recipe_id: String) -> void:
     if player.global_position.distance_to(Vector3(4, 0.5, -4)) > 16.0:
         hud.show_message("Acércate a la fábrica del pueblo para producir.")
         return
-    factory_system.produce(recipe_id)
+    if factory_system.recipes.has(recipe_id):
+        factory_system.produce(recipe_id)
+    elif IndustrialExpansion.RECIPES.has(recipe_id):
+        if IndustrialExpansion.start_job("town_factory", recipe_id, simulation.inventory):
+            hud.show_message("Nueva cadena industrial iniciada: %s." % recipe_id)
+        else:
+            hud.show_message("Faltan materias primas para esa cadena industrial.")
 
 func _on_os_create_requested(project_name: String) -> void:
     active_os_project_id = technology_system.create_project(project_name)
     if active_os_project_id < 0:
         hud.show_message("Escribe un nombre para el sistema operativo.")
     else:
+        active_visual_os_id = "os_%s" % active_os_project_id
+        OSStudio.create_project(active_visual_os_id, project_name, "phone")
         hud.show_message("Proyecto OS creado. Añade componentes.")
 
 func _on_os_component_requested(component_id: String) -> void:
@@ -423,11 +456,17 @@ func _on_os_component_requested(component_id: String) -> void:
         hud.show_message("Primero crea un proyecto OS.")
         return
     if technology_system.add_component(active_os_project_id, component_id):
-        hud.show_message("Componente añadido al diseño.")
+        var designer_materials := {"glass": 999, "circuit": 999, "plastic": 999, "storage_chip": 999, "server_part": 999}
+        OSStudio.add_component(active_visual_os_id, component_id, Vector2(80 + OSStudio.projects[active_visual_os_id].nodes.size() * 180, 100), designer_materials)
+        hud.show_message("Componente añadido al diseño visual.")
 
 func _on_os_compile_requested() -> void:
     if active_os_project_id < 0:
         hud.show_message("Primero crea un proyecto OS.")
+        return
+    var visual_result: Dictionary = OSStudio.compile_project(active_visual_os_id)
+    if not bool(visual_result.get("ok", false)):
+        hud.show_message("El diseñador visual no puede compilar un proyecto vacío.")
         return
     technology_system.compile_project(active_os_project_id)
 
@@ -543,6 +582,8 @@ func _on_save_requested() -> void:
         "companies": factory_system.companies,
         "next_company_id": factory_system.next_company_id,
         "technology_projects": technology_system.projects,
+        "visual_os_projects": OSStudio.projects,
+        "active_visual_os_id": active_visual_os_id,
         "next_project_id": technology_system.next_project_id,
         "active_os_project_id": active_os_project_id,
         "active_company_id": active_company_id,
@@ -575,6 +616,8 @@ func _on_load_requested() -> void:
     factory_system.companies = data.get("companies", [])
     factory_system.next_company_id = int(data.get("next_company_id", factory_system.companies.size() + 1))
     technology_system.projects = data.get("technology_projects", [])
+    OSStudio.projects = data.get("visual_os_projects", {})
+    active_visual_os_id = str(data.get("active_visual_os_id", ""))
     technology_system.next_project_id = int(data.get("next_project_id", technology_system.projects.size() + 1))
     active_os_project_id = int(data.get("active_os_project_id", -1))
     active_company_id = int(data.get("active_company_id", -1))
