@@ -169,6 +169,7 @@ func _create_factory_building() -> void:
 func _create_service_buildings() -> void:
     var terrain: Node3D = world_root.get_node("ProceduralTerrain")
     ElectricityGrid.register_generator("town_solar_array", 4.0)
+    ElectricityGrid.register_battery("town_backup_battery", 18.0, 9.0, 2.0)
     BuildingServices.register_building("town_factory", "workplace", Vector3(4, float(terrain.call("height_at", 4.0, -4.0)), -4), 1.5)
     _create_shop("market_grocery", "ALIMENTACIÓN", Vector3(-10, 0, -10), Color(0.72, 0.55, 0.28))
     _create_shop("market_hardware", "FERRETERÍA", Vector3(12, 0, 10), Color(0.42, 0.58, 0.68))
