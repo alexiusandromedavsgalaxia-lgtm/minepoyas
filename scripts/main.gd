@@ -45,6 +45,8 @@ func _ready() -> void:
     simulation.day_changed.connect(_on_new_day)
     simulation.notification_sent.connect(hud.show_message)
     hud.family_create_requested.connect(_on_family_create_requested)
+    hud.market_buy_requested.connect(_on_market_buy_requested)
+    hud.market_sell_requested.connect(_on_market_sell_requested)
     _create_resource_deposits()
     _refresh_hud()
 
@@ -153,6 +155,14 @@ func _on_new_day(_day_number: int) -> void:
 func _on_family_create_requested(family_name: String, adult_one: String, adult_two: String, child_name: String) -> void:
     population.create_family(family_name, adult_one, adult_two, child_name)
     hud.show_message(population.get_population_summary())
+
+func _on_market_buy_requested(resource_id: String, amount: int) -> void:
+    if simulation.transact(resource_id, amount, true):
+        hud.show_message("Compra realizada: %s x%s." % [resource_id, amount])
+
+func _on_market_sell_requested(resource_id: String, amount: int) -> void:
+    if simulation.transact(resource_id, amount, false):
+        hud.show_message("Venta realizada: %s x%s." % [resource_id, amount])
 
 func _on_mode_changed(is_creative: bool) -> void:
     creative_mode = is_creative
