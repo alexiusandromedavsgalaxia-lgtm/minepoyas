@@ -59,18 +59,26 @@ jobs:
           godot --headless --path . --script res://tests/systems_smoke.gd 2>&1 | tee /tmp/godot-systems.log
           grep -q "MINEPOYAS_SYSTEMS_SMOKE_OK" /tmp/godot-systems.log
 
-      - name: Export iPad IPA
-        id: ipa-export
+      - name: Export iOS Xcode project
         shell: bash
         run: |
           mkdir -p build/ios
-          godot --headless --path . --export-release "iOS" build/ios/MINEPOYAS.ipa
-          test -s build/ios/MINEPOYAS.ipa
-          file build/ios/MINEPOYAS.ipa
+          godot --headless --path . --export-release "iOS" build/ios
+          PROJECT="$(find build/ios -maxdepth 3 -name '*.xcodeproj' -print -quit)"
+          test -n "$PROJECT"
+          SCHEME="$(xcodebuild -list -json -project "$PROJECT" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["project"]["schemes"][0])')"
+          xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release -sdk iphoneos -derivedDataPath build/derived CODE_SIGNING_ALLOWED=NO
+          APP="$(find build/derived/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload ../MINEPOYAS.ipa)
+          test -s build/MINEPOYAS.ipa
+          file build/MINEPOYAS.ipa
 
       - name: Upload MINEPOYAS IPA
         uses: actions/upload-artifact@v4
         with:
           name: MINEPOYAS-IPA
-          path: build/ios/MINEPOYAS.ipa
+          path: build/MINEPOYAS.ipa
           if-no-files-found: error
