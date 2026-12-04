@@ -83,6 +83,9 @@ func update_project(project_id: int) -> bool:
     var project: Dictionary = projects[index]
     if not bool(project["compiled"]):
         return false
+    if world_simulation == null or not world_simulation.consume_resource("circuit", 1):
+        world_simulation.notification_sent.emit("Necesitas un circuito para actualizar el sistema.")
+        return false
     var parts := str(project["version"]).split(".")
     var minor := int(parts[1]) + 1
     project["version"] = "%s.%s.0" % [parts[0], minor]
