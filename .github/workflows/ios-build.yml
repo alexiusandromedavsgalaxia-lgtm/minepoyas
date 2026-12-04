@@ -10,22 +10,17 @@ on:
   workflow_dispatch:
 
 jobs:
-  export-ios:
-    runs-on: macos-15
-    timeout-minutes: 45
-    env:
-      GODOT_VERSION: 4.5.1
+  package-source:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Package complete source project
+      - name: Create complete source ZIP
         shell: bash
         run: |
           mkdir -p build/packages
           git archive --format=zip --prefix=MINEPOYAS/ HEAD -o build/packages/MINEPOYAS-source.zip
           test -s build/packages/MINEPOYAS-source.zip
-
       - name: Upload source ZIP
         uses: actions/upload-artifact@v4
         with:
@@ -33,6 +28,16 @@ jobs:
           path: build/packages/MINEPOYAS-source.zip
           if-no-files-found: error
           retention-days: 30
+
+  export-ios:
+    needs: package-source
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: 4.5.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Install Godot and export templates
         shell: bash
