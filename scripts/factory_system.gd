@@ -3,7 +3,7 @@ class_name FactorySystem
 
 signal production_completed(product_name: String, quantity: int)
 
-var world_simulation: Node
+var world_simulation
 var companies: Array[Dictionary] = []
 var next_company_id := 1
 var active_jobs: Array[Dictionary] = []
@@ -117,7 +117,7 @@ func hire_worker(company_id: int, resident_id: int, daily_wage: float = 15.0) ->
     companies[company_index]["employees"] = employees
     return true
 
-func process_daily_payroll(population_system: Node) -> void:
+func process_daily_payroll(population_system) -> void:
     for company_index in range(companies.size()):
         var company: Dictionary = companies[company_index]
         if not bool(company.get("active", true)):
