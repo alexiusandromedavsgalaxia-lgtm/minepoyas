@@ -364,6 +364,7 @@ func _create_family_home(family_id: int, family_name: String, home_position: Vec
         return
     var terrain: Node3D = world_root.get_node("ProceduralTerrain")
     home_position.y = float(terrain.call("height_at", home_position.x, home_position.z))
+    BuildingServices.register_building("family_home_%s" % family_id, "home", home_position, 0.0)
     var home := StaticBody3D.new()
     home.name = "FamilyHome_%s" % family_id
     home.position = home_position
@@ -640,7 +641,11 @@ func _on_save_requested() -> void:
         "player_blocks": _get_player_block_positions(),
         "resource_deposits": _get_resource_deposit_data(),
         "resident_positions": _get_resident_positions(),
-        "active_factory_jobs": factory_system.active_jobs
+        "active_factory_jobs": factory_system.active_jobs,
+        "industrial_queues": IndustrialExpansion.queues,
+        "electricity_batteries": ElectricityGrid.batteries,
+        "transit_vehicles": TransitNetwork.vehicles,
+        "shop_stock": BuildingServices.shop_stock
     }
     if save_system.save_world(data):
         hud.show_message("Mundo guardado en este dispositivo.")
@@ -670,6 +675,10 @@ func _on_load_requested() -> void:
     active_os_project_id = int(data.get("active_os_project_id", -1))
     active_company_id = int(data.get("active_company_id", -1))
     factory_system.active_jobs = data.get("active_factory_jobs", [])
+    IndustrialExpansion.queues = data.get("industrial_queues", {})
+    ElectricityGrid.batteries = data.get("electricity_batteries", {})
+    TransitNetwork.vehicles = data.get("transit_vehicles", TransitNetwork.vehicles)
+    BuildingServices.shop_stock = data.get("shop_stock", BuildingServices.shop_stock)
     for block in player_placed_nodes:
         if is_instance_valid(block):
             block.queue_free()
