@@ -10,6 +10,7 @@ const COMPONENTS := {
     "file_manager": {"cost": {"circuit": 2, "storage_chip": 1}, "category": "system"},
     "browser": {"cost": {"circuit": 2, "glass": 1}, "category": "network"},
     "app_store": {"cost": {"circuit": 2, "server_part": 1}, "category": "distribution"},
+    "notifications": {"cost": {"circuit": 1}, "category": "system"},
     "power_manager": {"cost": {"circuit": 1, "battery": 1}, "category": "system"},
     "accessibility": {"cost": {"circuit": 1}, "category": "accessibility"}
 }
