@@ -6,6 +6,7 @@ signal production_completed(product_name: String, quantity: int)
 var world_simulation: Node
 var companies: Array[Dictionary] = []
 var next_company_id := 1
+var active_jobs: Array[Dictionary] = []
 var recipes := {
     "planks": {
         "name": "Tablones",
@@ -59,12 +60,28 @@ func produce(recipe_id: String) -> bool:
             return false
     for resource_id in inputs:
         world_simulation.consume_resource(resource_id, int(inputs[resource_id]))
-    var outputs: Dictionary = recipe["outputs"]
-    for product_id in outputs:
-        world_simulation.add_resource(product_id, int(outputs[product_id]))
-    production_completed.emit(str(recipe["name"]), 1)
-    world_simulation.notification_sent.emit("Fabricación completada: " + str(recipe["name"]))
+    active_jobs.append({
+        "recipe_id": recipe_id,
+        "remaining": float(recipe["duration"]),
+        "outputs": recipe["outputs"],
+        "name": recipe["name"]
+    })
+    world_simulation.notification_sent.emit("Producción iniciada: " + str(recipe["name"]))
     return true
+
+func _process(delta: float) -> void:
+    for index in range(active_jobs.size() - 1, -1, -1):
+        var job: Dictionary = active_jobs[index]
+        job["remaining"] = float(job["remaining"]) - delta
+        if float(job["remaining"]) <= 0.0:
+            var outputs: Dictionary = job["outputs"]
+            for product_id in outputs:
+                world_simulation.add_resource(product_id, int(outputs[product_id]))
+            production_completed.emit(str(job["name"]), 1)
+            world_simulation.notification_sent.emit("Fabricación completada: " + str(job["name"]))
+            active_jobs.remove_at(index)
+        else:
+            active_jobs[index] = job
 
 func create_company(company_name: String, starting_capital: float = 500.0) -> int:
     if world_simulation == null or starting_capital <= 0.0 or world_simulation.player_money < starting_capital:
